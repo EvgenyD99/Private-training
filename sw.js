@@ -1,5 +1,5 @@
 const prefix = "forma-" + self.registration.scope;
-const version = prefix + "v2";
+const version = prefix + "v3";
 const files = [
   "./",
   "./index.html",

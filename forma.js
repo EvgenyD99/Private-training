@@ -416,11 +416,32 @@ function library(picking = false) {
 function editExercise(exercise, name = "", picking = false) {
   openSheet(exercise ? "Карточка упражнения" : "Новое упражнение");
   const form = document.createElement("form");
-  form.innerHTML =
-    '<label>Название<input name="title" required maxlength="120"></label><label>Группа мышц<input name="group" maxlength="60"></label><label>Учёт веса<select name="mode"></select></label><label>Заметки<textarea name="note" rows="2"></textarea></label><button class="primary">Сохранить</button>';
+  form.innerHTML = `
+    <label>Название<input name="title" required maxlength="120"></label>
+    <label>Группа мышц
+      <select name="group"><option value="">Не указана</option></select>
+    </label>
+    <label hidden>Своя группа мышц<input name="customGroup" maxlength="60" required pattern=".*\\S.*" disabled></label>
+    <label>Учёт веса<select name="mode"></select></label>
+    <label>Заметки<textarea name="note" rows="2"></textarea></label>
+    <button class="primary">Сохранить</button>`;
   const fields = form.elements;
   fields.title.value = exercise?.name || name;
-  fields.group.value = exercise?.group || "";
+  const groups = new Set([
+    "Грудь", "Спина", "Ноги", "Ягодицы", "Плечи", "Бицепс",
+    "Трицепс", "Предплечья", "Пресс", "Икры", "Всё тело",
+    ...data.library.map((item) => item.group).filter(Boolean),
+  ]);
+  for (const group of groups) fields.group.add(new Option(group, group));
+  const custom = new Option("Своя группа…", "");
+  fields.group.add(custom);
+  fields.group.selectedIndex = 0;
+  if (exercise?.group) fields.group.value = exercise.group;
+  fields.group.onchange = () => {
+    fields.customGroup.disabled = !custom.selected;
+    fields.customGroup.parentElement.hidden = !custom.selected;
+    if (custom.selected) fields.customGroup.focus();
+  };
   fields.note.value = exercise?.note || "";
   for (const mode of modes) fields.mode.add(new Option(mode, mode));
   fields.mode.value = exercise?.mode || modes[0];
@@ -440,7 +461,7 @@ function editExercise(exercise, name = "", picking = false) {
     const updated = {
       id: exercise?.id || crypto.randomUUID(),
       name: title,
-      group: fields.group.value.trim(),
+      group: custom.selected ? fields.customGroup.value.trim() : fields.group.value,
       mode: fields.mode.value,
       note: fields.note.value.trim(),
     };
