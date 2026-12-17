@@ -1,13 +1,18 @@
 const prefix = "forma-" + self.registration.scope;
-const version = prefix + "v1";
+const version = prefix + "v2";
 const files = [
   "./",
   "./index.html",
   "./forma.css",
   "./forma.js",
   "./app.webmanifest",
+  // Older open tabs can still request the original manifest icons.
   "./icon-192.png",
   "./icon-512.png",
+  "./forma-32.png",
+  "./forma-192.png",
+  "./forma-512.png",
+  "./forma-maskable.png",
 ];
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -17,7 +22,8 @@ self.addEventListener("install", (event) => {
         cache.addAll(
           files.map((path) => new Request(path, { cache: "reload" })),
         ),
-      ),
+      )
+      .then(() => self.skipWaiting()),
   );
 });
 self.addEventListener("activate", (event) => {
