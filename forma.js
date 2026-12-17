@@ -1,0 +1,661 @@
+const labels = ["Вес, кг", "Повторы", "Трудность"];
+const panel = document.querySelector("dialog");
+const field = document.querySelector("#value");
+const list = document.querySelector(".scroller");
+const format = (n) => String(n).replace(".", ",");
+function workout() {
+  const items = data.active.items;
+  list.replaceChildren();
+  updateTime();
+  if (!items.length) emptyWorkout();
+  for (const item of items) {
+    const card = document.createElement("section");
+    card.className = "card";
+    card.innerHTML =
+      '<h3></h3><div class="row labels"><span>№</span><span>Вес, кг</span><span>Повторы</span><span>Трудность</span><span></span></div>';
+    const heading = card.querySelector("h3");
+    heading.className = "between";
+    heading.textContent = item.name;
+    action(heading, "•••", () => options(item), "more").ariaLabel =
+      "Настройки упражнения";
+    if (item.note) heading.after(textNode("small", item.note));
+    list.append(card);
+    const rows = [...item.sets, item.draft];
+    rows.forEach((set, index) => {
+      const done = index < item.sets.length;
+      const row = document.createElement("div");
+      row.className = done ? "row done" : "row";
+      row.innerHTML = "<small>" + (index + 1) + "</small>";
+      set.forEach((number, k) => {
+        const cell = document.createElement("button");
+        cell.textContent = format(number);
+        cell.setAttribute("aria-label", labels[k] + " " + format(number));
+        cell.onclick = () => edit(item, set, index, k);
+        row.append(cell);
+      });
+      const tick = document.createElement("button");
+      tick.className = "tick";
+      tick.textContent = "✓";
+      if (done) {
+        tick.ariaLabel = "Отменить запись подхода " + (index + 1);
+        tick.onclick = () => {
+          if (!confirm("Удалить подход " + (index + 1) + "?")) return;
+          item.sets.splice(index, 1);
+          save();
+        };
+      } else {
+        tick.setAttribute("aria-label", "Записать подход");
+        tick.onclick = () => {
+          item.sets.push(set);
+          item.draft = set.slice();
+          save();
+        };
+      }
+      row.append(tick);
+      card.append(row);
+    });
+  }
+}
+function edit(item, set, index, k) {
+  const min = k === 0 ? 0 : 1;
+  const max = k === 2 ? 10 : Infinity;
+  const valid = () =>
+    (k === 0 ? /^\d+([.,]\d+)?$/ : /^\d+$/).test(field.value) &&
+    Number.isFinite(read()) &&
+    read() >= min &&
+    read() <= max;
+  const read = () => Number(field.value.replace(",", "."));
+  field.inputMode = k === 0 ? "decimal" : "numeric";
+  field.value = format(set[k]);
+  field.setCustomValidity("");
+  field.oninput = () => field.setCustomValidity("");
+  field.onfocus = () => field.select();
+  panel.querySelector("#caption").textContent = labels[k];
+  panel.querySelector("#context").textContent =
+    item.name + " · Подход " + (index + 1);
+  const jumps = panel.querySelector("#jumps");
+  jumps.replaceChildren();
+  const steps = k === 0 ? [-5, -2.5, 2.5, 5] : k === 1 ? [-5, -2, 2, 5] : [];
+  for (const step of steps) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.step = step;
+    button.textContent = (step > 0 ? "+" : "−") + format(Math.abs(step));
+    jumps.append(button);
+  }
+  panel.querySelectorAll("[data-step]").forEach((button) => {
+    button.onclick = () => {
+      const base = valid() ? read() : set[k];
+      field.value = format(
+        Math.max(
+          min,
+          Math.min(
+            max,
+            Number((base + Number(button.dataset.step)).toFixed(6)),
+          ),
+        ),
+      );
+      field.setCustomValidity("");
+    };
+  });
+  panel.querySelector("form").onsubmit = (event) => {
+    event.preventDefault();
+    if (!valid()) {
+      field.setCustomValidity(
+        [
+          "Введите вес от 0 кг",
+          "Введите целое число от 1",
+          "Введите целое число от 1 до 10",
+        ][k],
+      );
+      field.reportValidity();
+      return;
+    }
+    if (index === item.sets.length - 1 && item.draft[k] === set[k])
+      item.draft[k] = read();
+    set[k] = read();
+    panel.close();
+    save();
+  };
+  panel.showModal();
+}
+panel.querySelector("#close").onclick = () => panel.close();
+
+const key = "forma.v1";
+const initial = [
+  ["Подтягивания в гравитроне", "Спина", "Противовес"],
+  ["Приседания с гирей", "Ноги", "Вес снаряда"],
+  ["Жим от груди в тренажёре", "Грудь"],
+  ["Выпады с гирями", "Ноги"],
+  ["Горизонтальная тяга", "Спина"],
+  ["Подъём блина перед собой", "Плечи"],
+  ["Разгибание ног в тренажёре", "Ноги"],
+  ["Сгибание рук с гантелями", "Бицепс", "Одна гантель"],
+];
+const modes = [
+  "Рабочий вес",
+  "Вес снаряда",
+  "Одна гантель",
+  "Блины без грифа",
+  "Противовес",
+  "Собственный вес",
+  "Дополнительный вес",
+];
+const sheet = document.querySelector("#sheet");
+const content = document.querySelector("#content");
+const end = document.querySelector(".end");
+const nav = document.querySelector("nav");
+const meta = document.querySelector(".meta");
+const pages = ["Главная", "Упражнения", "История", "Данные"];
+let page = 0;
+let snapshot;
+let data;
+
+function validBackup(state) {
+  const validExercise = (e) =>
+    typeof e.id === "string" &&
+    e.id &&
+    typeof e.name === "string" &&
+    e.name.trim() &&
+    typeof e.group === "string" &&
+    typeof e.note === "string" &&
+    modes.includes(e.mode);
+  const validSet = (s) =>
+    Array.isArray(s) &&
+    s.length === 3 &&
+    Number.isFinite(s[0]) &&
+    s[0] >= 0 &&
+    Number.isInteger(s[1]) &&
+    s[1] > 0 &&
+    Number.isInteger(s[2]) &&
+    s[2] >= 1 &&
+    s[2] <= 10;
+  const validWorkout = (w) =>
+    Number.isSafeInteger(w.start) &&
+    Number.isFinite(new Date(w.start).getTime()) &&
+    Array.isArray(w.items) &&
+    new Set(w.items.map((e) => e.id)).size === w.items.length &&
+    w.items.every(
+      (e) =>
+        validExercise(e) && Array.isArray(e.sets) && e.sets.every(validSet),
+    );
+  return (
+    state.version === 1 &&
+    Array.isArray(state.library) &&
+    state.library.every(validExercise) &&
+    new Set(state.library.map((e) => e.id)).size === state.library.length &&
+    (state.active === null ||
+      (validWorkout(state.active) &&
+        state.active.items.every(
+          (e) => validSet(e.draft) && state.library.some((x) => x.id === e.id),
+        ))) &&
+    Array.isArray(state.history) &&
+    state.history.every(
+      (w) =>
+        validWorkout(w) &&
+        Number.isSafeInteger(w.end) &&
+        w.end >= w.start &&
+        Number.isFinite(new Date(w.end).getTime()),
+    )
+  );
+}
+function save() {
+  const top = list.scrollTop;
+  try {
+    if (localStorage.getItem(key) !== snapshot)
+      throw Error("Данные изменились в другой вкладке.");
+    const next = JSON.stringify(data);
+    localStorage.setItem(key, next);
+    snapshot = next;
+  } catch (error) {
+    alert(
+      "Изменение не сохранено. " +
+        error.message +
+        " Проверьте доступ к памяти телефона.",
+    );
+    location.reload();
+    return;
+  }
+  render();
+  list.scrollTop = top;
+}
+function textNode(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+function action(parent, label, handler, style = "plus") {
+  const button = textNode("button", label);
+  button.className = style;
+  button.onclick = handler;
+  parent.append(button);
+  return button;
+}
+function card(parent = list) {
+  const box = document.createElement("section");
+  box.className = "card";
+  parent.append(box);
+  return box;
+}
+function openSheet(title) {
+  document.querySelector("#heading").textContent = title;
+  content.replaceChildren();
+  if (!sheet.open) sheet.showModal();
+  sheet.scrollTop = 0;
+}
+document.querySelector("#dismiss").onclick = () => sheet.close();
+const date = (time) =>
+  new Date(time).toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+const count = (w) => w.items.reduce((sum, item) => sum + item.sets.length, 0);
+const minutes = (w) =>
+  Math.max(0, Math.floor(((w.end || Date.now()) - w.start) / 60000));
+function updateTime() {
+  const w = data.active;
+  meta.textContent =
+    new Date(w.start).toLocaleTimeString("ru-RU", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }) +
+    " · " +
+    minutes(w) +
+    " мин · Подходов: " +
+    count(w);
+}
+function navigate(index) {
+  page = index;
+  render();
+  list.scrollTop = 0;
+}
+function start(exercises = []) {
+  data.active = { start: Date.now(), items: [] };
+  for (const exercise of exercises) addExercise(exercise);
+  page = 0;
+  save();
+  list.scrollTop = 0;
+}
+function addExercise(exercise) {
+  let previous;
+  for (const w of data.history) {
+    previous = w.items
+      .find((e) => e.id === exercise.id && e.mode === exercise.mode)
+      ?.sets.at(-1);
+    if (previous) break;
+  }
+  data.active.items.push({
+    ...exercise,
+    sets: [],
+    draft: previous?.slice() || [0, 10, 5],
+  });
+}
+function emptyWorkout() {
+  const box = card();
+  box.append(
+    textNode("h3", "С чего начнём?"),
+    textNode(
+      "p",
+      "Выберите упражнение из библиотеки или введите новое название.",
+    ),
+  );
+  action(box, "Выбрать упражнение", () => library(true), "primary");
+}
+function home() {
+  if (data.active) return workout();
+  const hero = card();
+  hero.className = "hero";
+  hero.append(
+    textNode("h2", "Новая тренировка"),
+    textNode("p", "Добавляйте упражнения по ходу занятия."),
+  );
+  action(hero, "＋ Начать тренировку", () => start(), "primary");
+  const last = data.history[0];
+  if (last) {
+    list.append(textNode("h2", "Последняя тренировка"));
+    showWorkout(last, true);
+  } else {
+    const box = card();
+    box.append(
+      textNode("h3", "Моя библиотека"),
+      textNode("p", "Упражнений: " + data.library.length),
+    );
+    action(box, "Открыть упражнения", () => navigate(1));
+  }
+}
+function showWorkout(w, expanded = false) {
+  const box = card();
+  const details = document.createElement("details");
+  details.open = expanded;
+  details.append(
+    textNode("summary", date(w.start)),
+    textNode("small", minutes(w) + " мин · Подходов: " + count(w)),
+  );
+  for (const item of w.items) {
+    const record = textNode("div", item.name);
+    record.className = "record";
+    record.append(textNode("small", item.mode));
+    for (const [kg, reps, effort] of item.sets) {
+      record.append(
+        textNode(
+          "p",
+          format(kg) + " кг × " + reps + " · Трудность " + effort + "/10",
+        ),
+      );
+    }
+    details.append(record);
+  }
+  if (!data.active) {
+    action(details, "Повторить тренировку", () =>
+      start(
+        w.items
+          .map((e) => data.library.find((x) => x.id === e.id))
+          .filter(Boolean),
+      ),
+    );
+  }
+  box.append(details);
+}
+function historyPage() {
+  if (!data.history.length)
+    card().append(textNode("p", "Здесь появятся завершённые тренировки."));
+  data.history.forEach((w, i) => showWorkout(w, i === 0));
+}
+function library(picking = false) {
+  if (picking) openSheet("Добавить упражнение");
+  const parent = picking ? content : list;
+  const search = document.createElement("input");
+  search.type = "search";
+  search.className = "search";
+  search.placeholder = "Название или группа мышц";
+  parent.append(search);
+  const create = action(parent, "＋ Создать упражнение", () =>
+    editExercise(null, search.value, picking),
+  );
+  const results = card(parent);
+  function filter() {
+    results.replaceChildren();
+    const query = search.value.trim().toLowerCase();
+    create.hidden = data.library.some((e) => e.name.toLowerCase() === query);
+    for (const exercise of data.library) {
+      if (!(exercise.name + " " + exercise.group).toLowerCase().includes(query))
+        continue;
+      const added =
+        picking && data.active.items.some((e) => e.id === exercise.id);
+      const button = action(
+        results,
+        exercise.name,
+        () => {
+          if (!picking) return editExercise(exercise);
+          addExercise(exercise);
+          sheet.close();
+          save();
+          list.scrollTop = list.scrollHeight;
+        },
+        "entry",
+      );
+      button.disabled = added;
+      button.append(
+        textNode(
+          "small",
+          added
+            ? "Уже добавлено"
+            : [exercise.group, exercise.mode].filter(Boolean).join(" · "),
+        ),
+      );
+    }
+    if (!results.children.length)
+      results.append(textNode("p", "Совпадений нет"));
+  }
+  search.oninput = filter;
+  filter();
+}
+function editExercise(exercise, name = "", picking = false) {
+  openSheet(exercise ? "Карточка упражнения" : "Новое упражнение");
+  const form = document.createElement("form");
+  form.innerHTML =
+    '<label>Название<input name="title" required maxlength="120"></label><label>Группа мышц<input name="group" maxlength="60"></label><label>Учёт веса<select name="mode"></select></label><label>Заметки<textarea name="note" rows="2"></textarea></label><button class="primary">Сохранить</button>';
+  const fields = form.elements;
+  fields.title.value = exercise?.name || name;
+  fields.group.value = exercise?.group || "";
+  fields.note.value = exercise?.note || "";
+  for (const mode of modes) fields.mode.add(new Option(mode, mode));
+  fields.mode.value = exercise?.mode || modes[0];
+  const active = data.active?.items.find((e) => e.id === exercise?.id);
+  fields.mode.disabled = !!active?.sets.length;
+  if (picking) form.querySelector("button").textContent = "Создать и добавить";
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const title = fields.title.value.trim();
+    if (!title) return alert("Укажите название");
+    if (
+      data.library.some(
+        (e) => e !== exercise && e.name.toLowerCase() === title.toLowerCase(),
+      )
+    )
+      return alert("Это упражнение уже есть в библиотеке.");
+    const updated = {
+      id: exercise?.id || crypto.randomUUID(),
+      name: title,
+      group: fields.group.value.trim(),
+      mode: fields.mode.value,
+      note: fields.note.value.trim(),
+    };
+    if (exercise) Object.assign(exercise, updated);
+    else data.library.unshift(updated);
+    if (active) Object.assign(active, updated);
+    if (picking) addExercise(updated);
+    sheet.close();
+    save();
+    if (picking) list.scrollTop = list.scrollHeight;
+  };
+  content.append(form);
+}
+function options(item) {
+  openSheet(item.name);
+  content.append(textNode("p", item.mode));
+  action(content, "Изменить карточку", () =>
+    editExercise(data.library.find((e) => e.id === item.id)),
+  );
+  const items = data.active.items;
+  const index = items.indexOf(item);
+  function move(position) {
+    items.splice(index, 1);
+    if (position !== null) items.splice(position, 0, item);
+    sheet.close();
+    save();
+  }
+  if (index > 0) action(content, "↑ Выше", () => move(index - 1));
+  if (index < items.length - 1)
+    action(content, "↓ Ниже", () => move(index + 1));
+  if (!item.sets.length)
+    action(content, "Убрать из тренировки", () => move(null), "plus danger");
+  else
+    content.append(
+      textNode(
+        "p",
+        "Чтобы удалить подход, нажмите на галочку в записанной строке.",
+      ),
+    );
+}
+document.querySelector("footer .plus").onclick = () => library(true);
+end.onclick = () => {
+  const w = data.active;
+  const total = count(w);
+  if (
+    !confirm(
+      total
+        ? "Завершить тренировку? В историю войдут только подтверждённые подходы (" +
+            total +
+            ")."
+        : "Закрыть тренировку без записанных подходов?",
+    )
+  )
+    return;
+  if (total) {
+    w.end = Math.max(Date.now(), w.start);
+    w.items = w.items.filter((e) => e.sets.length);
+    for (const item of w.items) delete item.draft;
+    data.history.unshift(w);
+    page = 2;
+  }
+  data.active = null;
+  save();
+  list.scrollTop = 0;
+};
+function download(raw) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([raw], { type: "application/json" }),
+  );
+  link.download = "Forma-" + new Date().toISOString().slice(0, 10) + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+function backup() {
+  const box = card();
+  box.append(
+    textNode("h3", "Резервная копия"),
+    textNode(
+      "p",
+      "Записи хранятся в этом браузере. Скачайте библиотеку, историю и текущую тренировку перед очисткой данных или сменой телефона.",
+    ),
+  );
+  action(
+    box,
+    "Скачать копию JSON",
+    () =>
+      download(
+        JSON.stringify(
+          { ...data, setFields: ["weightKg", "repetitions", "effortOutOf10"] },
+          null,
+          2,
+        ),
+      ),
+    "primary",
+  );
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = ".json,application/json";
+  file.hidden = true;
+  box.append(file);
+  action(box, "Восстановить из файла", () => file.click());
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    file.value = "";
+    let restored;
+    try {
+      restored = JSON.parse(await selected.text());
+      if (!validBackup(restored)) throw Error();
+    } catch {
+      return alert("Не удалось прочитать копию Forma. Проверьте файл.");
+    }
+    if (
+      !confirm(
+        "Заменить все текущие данные копией? Тренировок в файле: " +
+          restored.history.length +
+          ". Упражнений: " +
+          restored.library.length +
+          ".",
+      )
+    )
+      return;
+    data = restored;
+    page = 0;
+    save();
+  };
+  const status = card();
+  status.append(
+    textNode("h3", "Работа без интернета"),
+    textNode("p", offlineStatus),
+    textNode(
+      "p",
+      "Чтобы установить Forma, откройте меню Chrome и выберите «Добавить на главный экран».",
+    ),
+  );
+}
+function render() {
+  const training = page === 0 && data.active;
+  end.hidden = !training;
+  document.querySelector("footer").hidden =
+    !training || !data.active.items.length;
+  document.querySelector("h1").textContent = training
+    ? "Тренировка"
+    : pages[page];
+  meta.textContent =
+    page === 0
+      ? new Date().toLocaleDateString("ru-RU", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })
+      : "";
+  list.replaceChildren();
+  nav.replaceChildren();
+  pages.forEach((name, index) => {
+    const label = index === 0 && data.active ? "Тренировка" : name;
+    action(nav, label, () => navigate(index), index === page ? "active" : "");
+  });
+  [home, () => library(), historyPage, backup][page]();
+}
+let offlineStatus = "Для работы без сети откройте сайт через HTTPS.";
+async function prepareOffline() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("./sw.js");
+    await navigator.serviceWorker.ready;
+    offlineStatus = "Готово. Можно открывать Forma без сети.";
+  } catch {
+    offlineStatus =
+      "Не удалось сохранить приложение. Проверьте интернет и обновите страницу.";
+  }
+  if (page === 3) render();
+}
+function init() {
+  try {
+    snapshot = localStorage.getItem(key);
+    data =
+      snapshot === null
+        ? {
+            version: 1,
+            library: initial.map(([name, group, mode = "Рабочий вес"], i) => ({
+              id: "base-" + i,
+              name,
+              group,
+              mode,
+              note: "",
+            })),
+            history: [],
+            active: null,
+          }
+        : JSON.parse(snapshot);
+    if (!validBackup(data)) throw Error();
+  } catch {
+    document
+      .querySelector("article")
+      .replaceChildren(
+        textNode(
+          "p",
+          "Не удалось открыть данные Forma. Проверьте разрешение на хранение данных в браузере.",
+        ),
+      );
+    if (snapshot)
+      action(document.querySelector("article"), "Скачать исходные данные", () =>
+        download(snapshot),
+      );
+    return;
+  }
+  render();
+  setInterval(() => {
+    if (page === 0 && data.active) updateTime();
+  }, 10000);
+  window.addEventListener("storage", (event) => {
+    if (event.key === key || event.key === null) location.reload();
+  });
+  prepareOffline();
+}
+init();
