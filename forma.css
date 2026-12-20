@@ -450,3 +450,54 @@ dialog {
     border-radius: 24px;
   }
 }
+.muscles {
+  border: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  min-width: 0;
+  color: #575373;
+  font-size: 15px;
+}
+.group-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.group-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 10px;
+  background: #f5f4fb;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.group-options label:has(:checked) {
+  background: var(--soft);
+  color: #4231a2;
+}
+#content .group-options input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.custom-group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#content .custom-group input,
+#content .add-group {
+  margin: 0;
+}
+.add-group {
+  padding: 0 10px;
+  color: var(--accent);
+}

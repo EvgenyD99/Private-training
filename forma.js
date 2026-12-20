@@ -158,6 +158,10 @@ function validBackup(state) {
     typeof e.name === "string" &&
     e.name.trim() &&
     typeof e.group === "string" &&
+    (e.groups === undefined ||
+      (Array.isArray(e.groups) &&
+        e.groups.every((name) => typeof name === "string" && name.trim()) &&
+        e.groups.join(", ") === e.group)) &&
     typeof e.note === "string" &&
     modes.includes(e.mode);
   const validSet = (s) =>
@@ -413,41 +417,83 @@ function library(picking = false) {
   search.oninput = filter;
   filter();
 }
+// Legacy names may include commas. Treat each old value as a single group.
+function muscleGroups(exercise) {
+  return exercise.groups ?? (exercise.group ? [exercise.group] : []);
+}
+
+function setupGroups(form, exercise) {
+  const choices = form.querySelector(".group-options");
+  const input = form.elements.customGroup;
+  const selected = new Set(exercise ? muscleGroups(exercise) : []);
+  const available = new Set([
+    "Грудь", "Спина", "Ноги", "Ягодицы", "Плечи", "Бицепс",
+    "Трицепс", "Предплечья", "Пресс", "Икры", "Всё тело",
+    ...data.library.flatMap(muscleGroups),
+  ]);
+
+  const checkboxes = new Map();
+  function addChoice(name) {
+    const label = textNode("label", name);
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = selected.has(name);
+    checkbox.onchange = () => {
+      if (checkbox.checked) selected.add(name);
+      else selected.delete(name);
+    };
+    label.prepend(checkbox);
+    choices.append(label);
+    checkboxes.set(name, checkbox);
+  }
+  for (const name of available) addChoice(name);
+
+  function addCustom() {
+    const name = input.value.trim();
+    if (!name) return;
+    if (!checkboxes.has(name)) addChoice(name);
+    checkboxes.get(name).checked = true;
+    selected.add(name);
+    input.value = "";
+  }
+  form.querySelector(".add-group").onclick = addCustom;
+  input.onkeydown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addCustom();
+    }
+  };
+  return () => {
+    addCustom();
+    return [...selected];
+  };
+}
+
 function editExercise(exercise, name = "", picking = false) {
   openSheet(exercise ? "Карточка упражнения" : "Новое упражнение");
   const form = document.createElement("form");
   form.innerHTML = `
     <label>Название<input name="title" required maxlength="120"></label>
-    <label>Группа мышц
-      <select name="group"><option value="">Не указана</option></select>
-    </label>
-    <label hidden>Своя группа мышц<input name="customGroup" maxlength="60" required pattern=".*\\S.*" disabled></label>
+    <fieldset class="muscles">
+      <legend>Группы мышц</legend>
+      <div class="group-options"></div>
+      <div class="custom-group">
+        <input name="customGroup" maxlength="60" placeholder="Своя группа" aria-label="Своя группа мышц">
+        <button type="button" class="add-group">Добавить</button>
+      </div>
+    </fieldset>
     <label>Учёт веса<select name="mode"></select></label>
     <label>Заметки<textarea name="note" rows="2"></textarea></label>
     <button class="primary">Сохранить</button>`;
   const fields = form.elements;
   fields.title.value = exercise?.name || name;
-  const groups = new Set([
-    "Грудь", "Спина", "Ноги", "Ягодицы", "Плечи", "Бицепс",
-    "Трицепс", "Предплечья", "Пресс", "Икры", "Всё тело",
-    ...data.library.map((item) => item.group).filter(Boolean),
-  ]);
-  for (const group of groups) fields.group.add(new Option(group, group));
-  const custom = new Option("Своя группа…", "");
-  fields.group.add(custom);
-  fields.group.selectedIndex = 0;
-  if (exercise?.group) fields.group.value = exercise.group;
-  fields.group.onchange = () => {
-    fields.customGroup.disabled = !custom.selected;
-    fields.customGroup.parentElement.hidden = !custom.selected;
-    if (custom.selected) fields.customGroup.focus();
-  };
+  const readGroups = setupGroups(form, exercise);
   fields.note.value = exercise?.note || "";
   for (const mode of modes) fields.mode.add(new Option(mode, mode));
   fields.mode.value = exercise?.mode || modes[0];
   const active = data.active?.items.find((e) => e.id === exercise?.id);
   fields.mode.disabled = !!active?.sets.length;
-  if (picking) form.querySelector("button").textContent = "Создать и добавить";
+  if (picking) form.querySelector(".primary").textContent = "Создать и добавить";
   form.onsubmit = (event) => {
     event.preventDefault();
     const title = fields.title.value.trim();
@@ -458,10 +504,12 @@ function editExercise(exercise, name = "", picking = false) {
       )
     )
       return alert("Это упражнение уже есть в библиотеке.");
+    const groups = readGroups();
     const updated = {
       id: exercise?.id || crypto.randomUUID(),
       name: title,
-      group: custom.selected ? fields.customGroup.value.trim() : fields.group.value,
+      groups,
+      group: groups.join(", "),
       mode: fields.mode.value,
       note: fields.note.value.trim(),
     };
