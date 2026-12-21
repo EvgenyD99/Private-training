@@ -1,0 +1,279 @@
+.link {
+  font-size: 14px;
+  color: var(--accent);
+  padding: 0 4px;
+}
+#account {
+  padding: 0 14px;
+  background: white;
+  max-width: 57%;
+  font-size: 15px;
+}
+#person {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#hero {
+  background: linear-gradient(120deg, #4635a4, #6850d4 66%, #7963de);
+  color: white;
+  overflow: hidden;
+  padding: 18px 18px 15px;
+}
+#hero small {
+  color: #e8e3ff;
+  font-size: 13px;
+}
+#hero .flex {
+  justify-content: flex-start;
+}
+#hero .flex small {
+  margin-left: auto;
+}
+#measure {
+  font-size: 43px;
+  letter-spacing: -1.7px;
+  font-weight: bold;
+  line-height: 1.2;
+}
+#measure span {
+  font-size: 20px;
+  letter-spacing: 0;
+}
+#stat {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 6px 0;
+}
+#delta {
+  font-size: 14px;
+  color: #fff;
+}
+#graph {
+  width: 100%;
+  height: 100px;
+  display: block;
+}
+#range {
+  display: flex;
+  margin-top: 12px;
+  background: #29167944;
+  border-radius: 13px;
+  padding: 3px;
+}
+#range button {
+  flex: 1;
+  font-size: 13px;
+  min-height: 37px;
+  border-radius: 10px;
+  font-weight: 400;
+}
+#range .on {
+  background: white;
+  color: var(--accent);
+  font-weight: bold;
+}
+.metric-card {
+  width: 100%;
+  margin: 12px 0;
+  justify-content: space-between;
+  text-align: left;
+  gap: 10px;
+  min-height: 78px;
+}
+.metric-card .details {
+  flex: 1;
+}
+.metric-card small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.badge {
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.metric-card strong {
+  font-size: 20px;
+}
+#recents {
+  margin: 13px 2px 3px;
+}
+#rows {
+  padding: 0 16px;
+}
+.measurement {
+  width: 100%;
+  border-radius: 0;
+  min-height: 58px;
+  justify-content: flex-start;
+  font-weight: 400;
+  text-align: left;
+  font-size: 15px;
+}
+.measurement + .measurement {
+  border-top: 1px solid #eeedf5;
+}
+.measurement b {
+  margin-left: auto;
+}
+.measurement svg,
+.metric-card > svg {
+  width: 17px;
+  color: #827e99;
+}
+#empty {
+  text-align: center;
+  padding: 36px 22px;
+  margin-top: 4px;
+}
+#empty .badge {
+  margin: 0 auto 17px;
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+}
+#empty svg {
+  width: 36px;
+  height: 36px;
+}
+#empty p {
+  margin: 10px 0 22px;
+}
+.flex,
+.metric-card,
+.measurement,
+#account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flex {
+  justify-content: space-between;
+}
+#account,
+#metricIcon {
+  display: flex;
+  align-items: center;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+nav button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 2px 0;
+  font-weight: 400;
+}
+nav span {
+  padding: 4px 14px;
+  border-radius: 20px;
+  display: flex;
+}
+nav .active span {
+  background: var(--soft);
+}
+nav .active {
+  font-weight: bold;
+}
+nav button:nth-child(2) {
+  flex: 1.35;
+}
+nav button:first-child {
+  flex: 1.25;
+}
+@media (max-width: 390px) {
+  nav button {
+    font-size: 11px;
+  }
+  nav {
+    padding-inline: 1px;
+  }
+  #delta {
+    font-size: 12px;
+  }
+}
+@media (max-width: 340px) {
+  nav button {
+    font-size: 10px;
+  }
+}
+#hero small {
+  margin-top: 0;
+}
+#stat {
+  flex-wrap: wrap;
+}
+#hero,
+#indices details {
+  margin-bottom: 10px;
+}
+#indices {
+  margin-top: 12px;
+}
+#indices details {
+  padding: 6px 16px;
+}
+#recents h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.measurement b {
+  flex: 1;
+  text-align: right;
+  font-size: 14px;
+}
+#content .extra-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 44px;
+}
+#content .extra-choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+#content #kg {
+  font-size: 36px;
+  font-weight: bold;
+  text-align: center;
+  padding: 0;
+  border: none;
+  margin: 0;
+}
+.step {
+  flex: 1;
+  background: var(--light, #f5f4fb);
+  color: var(--accent);
+}
+#content .controls {
+  margin-bottom: 10px;
+}
+#content .primary {
+  margin-top: 16px;
+}
+#measurementError {
+  color: #a22d45;
+}
+#age {
+  color: var(--accent);
+}

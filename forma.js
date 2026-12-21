@@ -146,7 +146,7 @@ const content = document.querySelector("#content");
 const end = document.querySelector(".end");
 const nav = document.querySelector("nav");
 const meta = document.querySelector(".meta");
-const pages = ["Главная", "Упражнения", "История", "Данные"];
+const pages = ["Главная", "Упражнения", "История", "Данные", "Профиль"];
 let page = 0;
 let snapshot;
 let data;
@@ -185,6 +185,7 @@ function validBackup(state) {
     );
   return (
     state.version === 1 &&
+    (state.profile === undefined || profile.valid(state.profile)) &&
     Array.isArray(state.library) &&
     state.library.every(validExercise) &&
     new Set(state.library.map((e) => e.id)).size === state.library.length &&
@@ -427,8 +428,17 @@ function setupGroups(form, exercise) {
   const input = form.elements.customGroup;
   const selected = new Set(exercise ? muscleGroups(exercise) : []);
   const available = new Set([
-    "Грудь", "Спина", "Ноги", "Ягодицы", "Плечи", "Бицепс",
-    "Трицепс", "Предплечья", "Пресс", "Икры", "Всё тело",
+    "Грудь",
+    "Спина",
+    "Ноги",
+    "Ягодицы",
+    "Плечи",
+    "Бицепс",
+    "Трицепс",
+    "Предплечья",
+    "Пресс",
+    "Икры",
+    "Всё тело",
     ...data.library.flatMap(muscleGroups),
   ]);
 
@@ -493,7 +503,8 @@ function editExercise(exercise, name = "", picking = false) {
   fields.mode.value = exercise?.mode || modes[0];
   const active = data.active?.items.find((e) => e.id === exercise?.id);
   fields.mode.disabled = !!active?.sets.length;
-  if (picking) form.querySelector(".primary").textContent = "Создать и добавить";
+  if (picking)
+    form.querySelector(".primary").textContent = "Создать и добавить";
   form.onsubmit = (event) => {
     event.preventDefault();
     const title = fields.title.value.trim();
@@ -590,7 +601,7 @@ function backup() {
     textNode("h3", "Резервная копия"),
     textNode(
       "p",
-      "Записи хранятся в этом браузере. Скачайте библиотеку, историю и текущую тренировку перед очисткой данных или сменой телефона.",
+      "Записи хранятся в этом браузере. Скачайте профиль, замеры, библиотеку, историю и текущую тренировку перед очисткой данных или сменой телефона.",
     ),
   );
   action(
@@ -629,6 +640,11 @@ function backup() {
           restored.history.length +
           ". Упражнений: " +
           restored.library.length +
+          ". Дней с замерами: " +
+          (restored.profile?.rows.length ?? 0) +
+          (data.profile && !restored.profile
+            ? ". В копии нет профиля, текущий профиль и замеры будут удалены"
+            : "") +
           ".",
       )
     )
@@ -667,9 +683,17 @@ function render() {
   nav.replaceChildren();
   pages.forEach((name, index) => {
     const label = index === 0 && data.active ? "Тренировка" : name;
-    action(nav, label, () => navigate(index), index === page ? "active" : "");
+    const tab = action(
+      nav,
+      label,
+      () => navigate(index),
+      index === page ? "active" : "",
+    );
+    profile.decorateTab(tab, index);
+    if (index === page) tab.setAttribute("aria-current", "page");
   });
-  [home, () => library(), historyPage, backup][page]();
+  document.getElementById("account").hidden = page !== 4;
+  [home, () => library(), historyPage, backup, profile.render][page]();
 }
 let offlineStatus = "Для работы без сети откройте сайт через HTTPS.";
 async function prepareOffline() {

@@ -1,10 +1,12 @@
 const prefix = "forma-" + self.registration.scope;
-const version = prefix + "v4";
+const version = prefix + "v5";
 const files = [
   "./",
   "./index.html",
   "./forma.css",
   "./forma.js",
+  "./profile.js",
+  "./profile.css",
   "./app.webmanifest",
   // Older open tabs can still request the original manifest icons.
   "./icon-192.png",

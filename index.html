@@ -9,6 +9,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./forma-192.png" />
   <link rel="apple-touch-icon" href="./forma-192.png" />
   <link rel="stylesheet" href="./forma.css" />
+  <link rel="stylesheet" href="./profile.css" />
+  <script defer src="./profile.js"></script>
   <script defer src="./forma.js"></script>
   <body>
     <article>
@@ -17,6 +19,9 @@
           <div class="logo"><i></i><i></i><i></i></div>
           Forma
         </div>
+        <button id="account" class="link" hidden>
+          <span id="person"></span>
+        </button>
         <button class="end">Завершить</button>
       </header>
 
@@ -57,5 +62,35 @@
         <div id="content"></div>
       </dialog>
     </article>
+    <template id="profile-view"
+      ><div id="empty" class="card" hidden>
+        <div class="badge" data-icon="scale"></div>
+        <h2>Первый замер</h2>
+        <p>Запишите вес. Обхват талии можно добавить в любой день.</p>
+        <button class="primary" id="first">＋ Добавить замер</button>
+      </div>
+      <div id="filled">
+        <section class="card" id="hero">
+          <div class="flex">
+            <span id="metricIcon"></span><b id="metric"></b
+            ><small id="date"></small>
+          </div>
+          <div id="stat">
+            <div id="measure"></div>
+            <div id="delta"></div>
+          </div>
+          <canvas id="graph" role="img"></canvas>
+          <div id="range"></div>
+        </section>
+        <div id="others"></div>
+        <button class="primary" id="add">＋ Добавить замер</button>
+        <div id="indices"></div>
+        <div class="flex" id="recents">
+          <h2>Последние замеры</h2>
+          <button class="link" id="history">Все записи</button>
+        </div>
+        <div id="rows" class="card"></div>
+      </div>
+    </template>
   </body>
 </html>

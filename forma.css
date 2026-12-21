@@ -320,12 +320,11 @@ nav {
 }
 nav button {
   flex: 1;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 nav .active {
   color: var(--accent);
-  background: var(--soft);
 }
 p {
   line-height: 1.45;
