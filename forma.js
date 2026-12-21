@@ -684,11 +684,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.2.3";
+const appVersion = "1.2.4";
 const releaseDate = "21 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "В «Профиле» появились темы «Сталь» и «Новогодняя». Праздничная тема действует до 14 января 2027 года включительно.",
+  ],
+  [
+    "Forma 1.2.3",
     "В «Профиле» откройте «Оформление». Выберите тему «Ирис», «Тиффани», «Светлая мята» или «Ночь».",
   ],
   [
@@ -827,8 +831,30 @@ const themes = [
   ["tiffany", "Тиффани"],
   ["mint", "Светлая мята"],
   ["night", "Ночь"],
+  ["steel", "Сталь"],
+  ["winter", "Новогодняя"],
 ];
 const themeKey = "forma.theme";
+// Keep the permanent theme intact while the seasonal override is active.
+const winterKey = "forma.winter2027";
+const winterEnd = () => new Date(2027, 0, 15).getTime();
+const winterAvailable = () => Date.now() < winterEnd();
+function restoreTheme() {
+  const winter = winterAvailable() && localStorage.getItem(winterKey) === "on";
+  applyTheme(winter ? "winter" : localStorage.getItem(themeKey));
+}
+let seasonTimer;
+function checkSeason() {
+  clearTimeout(seasonTimer);
+  const remaining = winterEnd() - Date.now();
+  if (remaining > 0) {
+    seasonTimer = setTimeout(checkSeason, Math.min(remaining, 86400000));
+    return;
+  }
+  if (document.documentElement.dataset.theme === "winter") restoreTheme();
+  if (sheet.open && content.querySelector(".theme-choice[data-theme=winter]"))
+    appearance();
+}
 function applyTheme(value) {
   const name = themes.some(([id]) => id === value) ? value : "iris";
   const root = document.documentElement;
@@ -849,10 +875,17 @@ function appearance() {
   grid.setAttribute("aria-label", "Цветовая тема");
   content.append(grid);
   for (const [id, label] of themes) {
+    if (id === "winter" && !winterAvailable()) continue;
     const button = action(grid, label, () => {
+      if (id === "winter" && !winterAvailable()) return checkSeason();
       applyTheme(id);
       try {
-        localStorage.setItem(themeKey, id);
+        if (id === "winter") {
+          localStorage.setItem(winterKey, "on");
+        } else {
+          localStorage.setItem(themeKey, id);
+          localStorage.removeItem(winterKey);
+        }
       } catch {
         alert("Тема изменена, но сохранить её на устройстве не удалось.");
       }
@@ -865,7 +898,9 @@ function appearance() {
     swatch.innerHTML = '<span class="logo"><i></i><i></i><i></i></span>';
     button.prepend(swatch);
   }
-  content.append(textNode("p", "Выбранная тема сохраняется на этом устройстве."));
+  content.append(textNode("p", winterAvailable()
+    ? "«Новогодняя» доступна до 14 января включительно. Затем вернётся предыдущая тема."
+    : "Выбранная тема сохраняется на этом устройстве."));
   action(content, "Готово", () => sheet.close(), "primary");
 }
 
@@ -986,7 +1021,7 @@ async function prepareOffline() {
 }
 function init() {
   try {
-    applyTheme(localStorage.getItem(themeKey));
+    restoreTheme();
     snapshot = localStorage.getItem(key);
     data =
       snapshot === null
@@ -1024,10 +1059,14 @@ function init() {
     if (page === 0 && data.active) updateTime();
   }, 10000);
   window.addEventListener("storage", (event) => {
-    if (event.key === themeKey) {
-      applyTheme(event.newValue);
+    if (event.key === themeKey || event.key === winterKey) {
+      restoreTheme();
     }
     if (event.key === key || event.key === null) location.reload();
+  });
+  checkSeason();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkSeason();
   });
   prepareOffline();
 }
