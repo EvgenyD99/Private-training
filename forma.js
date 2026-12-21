@@ -491,6 +491,17 @@ function library(picking = false) {
         },
         "entry",
       );
+      if (!picking) {
+        const row = document.createElement("div");
+        row.className = "library-row";
+        results.append(row);
+        row.append(button);
+        const stats = action(row, "", () => showStats(exercise), "stats-button");
+        stats.ariaLabel = "Статистика · " + exercise.name;
+        stats.title = "Статистика упражнения";
+        stats.innerHTML =
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V12M10 20V5M16 20V9M22 20V3"/></svg>';
+      }
       button.disabled = added;
       button.append(
         textNode(
@@ -684,11 +695,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.2.4";
+const appVersion = "1.2.5";
 const releaseDate = "21 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "Во вкладке «Упражнения» нажмите значок графика справа от названия. Смотрите средний вес, повторы, трудность и частоту тренировок по месяцам.",
+  ],
+  [
+    "Forma 1.2.4",
     "В «Профиле» появились темы «Сталь» и «Новогодняя». Праздничная тема действует до 14 января 2027 года включительно.",
   ],
   [
@@ -974,6 +989,8 @@ function backup() {
   );
 }
 function render() {
+  closeStats?.();
+  document.querySelector(".title").hidden = false;
   const training = page === 0 && data.active;
   end.hidden = !training;
   document.querySelector("footer").hidden =

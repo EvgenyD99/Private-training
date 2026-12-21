@@ -1,5 +1,5 @@
 const prefix = "forma-" + self.registration.scope;
-const appVersion = "1.2.4";
+const appVersion = "1.2.5";
 const version = prefix + appVersion;
 self.addEventListener("message", (event) => {
   if (event.data === "forma-version") event.ports[0]?.postMessage(appVersion);
@@ -9,6 +9,8 @@ const files = [
   "./index.html",
   "./forma.css",
   "./forma.js",
+  "./stats.js",
+  "./stats.css",
   "./profile.js",
   "./profile.css",
   "./app.webmanifest",

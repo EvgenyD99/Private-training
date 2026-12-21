@@ -1,0 +1,260 @@
+.library-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.library-row:last-child,
+.library-row .entry {
+  border: 0;
+}
+.library-row .entry {
+  overflow-wrap: anywhere;
+}
+.stats-button,
+.stats .arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  min-height: 46px;
+  color: var(--accent);
+  background: var(--light);
+}
+.stats-button svg {
+  stroke-width: 2.5;
+}
+.stats {
+  padding-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.stats h1 {
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+.stats h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.stats .link {
+  min-height: 43px;
+  padding: 0 3px;
+}
+.stats p {
+  margin: 3px 0 7px;
+  font-size: 14px;
+}
+.stats .bar {
+  display: flex;
+  gap: 2px;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.stats .bar button {
+  flex: 1;
+  padding: 0 2px;
+  min-height: 40px;
+  font-size: 13px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.stats .bar button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.stats select {
+  width: auto;
+  max-width: 52%;
+  padding: 0 7px;
+  height: 44px;
+  font-size: 14px;
+  color: var(--accent);
+  margin: 6px 0;
+}
+.stats #mode {
+  max-width: 100%;
+  width: 100%;
+}
+.stats #frequency {
+  font-size: 14px;
+  background: var(--soft);
+  color: var(--accent);
+  min-height: 43px;
+  padding: 0 10px;
+}
+.stats .stat-actions {
+  margin-bottom: 10px;
+}
+.stats #total {
+  font-size: 13px;
+}
+.stats .plot {
+  background: var(--feature);
+  color: var(--on-feature);
+  padding: 14px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+.stats .plot small {
+  color: inherit;
+  font-size: 13px;
+}
+.stats #num {
+  font-size: 36px;
+  font-weight: bold;
+  letter-spacing: -1.3px;
+  line-height: 1.3;
+}
+.stats #delta {
+  margin-left: 10px;
+  font-size: 13px;
+}
+.stats #chart {
+  margin: 6px 0;
+  width: 100%;
+  height: 130px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.stats #chart svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  display: block;
+  overflow: visible;
+}
+.stats #period {
+  background: #00000018;
+  border: none;
+}
+.stats #period button {
+  color: inherit;
+  font-weight: 400;
+  font-size: 12px;
+}
+.stats #period button:last-child {
+  flex: 1.6;
+}
+.stats #period button[aria-pressed="true"] {
+  background: white;
+  color: var(--feature-action);
+  font-weight: bold;
+}
+.stats .arrow {
+  font-size: 26px;
+}
+.stats #date {
+  text-align: center;
+}
+.stats #date h2 {
+  font-size: 16px;
+}
+.stats small {
+  margin: 3px 0;
+  font-size: 13px;
+}
+.stats #detail {
+  padding: 10px;
+}
+.stats table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  margin-top: 8px;
+}
+.stats td,
+.stats th {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.stats tr > *:first-child {
+  width: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.stats th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.stats tr.selected {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: bold;
+}
+.stats #cmp {
+  width: 100%;
+  margin-top: 5px;
+}
+.stats #bars {
+  display: flex;
+  height: 182px;
+  margin-bottom: 16px;
+}
+.stats .month {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 6px;
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.stats .month i {
+  width: 54%;
+  min-height: 2px;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--accent);
+}
+.stats .month[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.stats .month:disabled i {
+  visibility: hidden;
+}
+.stats .month span {
+  font-size: 12px;
+}
+@media (max-width: 365px) {
+  .stats .bar button,
+  .stats #period button {
+    font-size: 11px;
+  }
+  .stats .plot {
+    padding: 12px 9px;
+  }
+  .stats #detail .between {
+    gap: 4px;
+  }
+  .stats #frequency,
+  .stats .link,
+  .stats #total {
+    font-size: 12px;
+  }
+  .stats #date h2 {
+    font-size: 14px;
+  }
+  .stats select {
+    font-size: 13px;
+  }
+}
+.stats .month span {
+  font-size: clamp(9px, 2.6vw, 11px);
+  letter-spacing: -0.3px;
+  font-weight: 500;
+}
+.stats #monthList h3 {
+  text-align: center;
+  font-size: 16px;
+}
+.stats #frequency,
+.stats .month {
+  -webkit-tap-highlight-color: transparent;
+}
