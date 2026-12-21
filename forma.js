@@ -203,7 +203,7 @@ const content = document.querySelector("#content");
 const end = document.querySelector(".end");
 const nav = document.querySelector("nav");
 const meta = document.querySelector(".meta");
-const pages = ["Главная", "Упражнения", "История", "Данные", "Профиль"];
+const pages = ["Главная", "Упражнения", "Статистика", "Данные", "Профиль"];
 let page = 0;
 let snapshot;
 let data;
@@ -453,12 +453,25 @@ function showWorkout(w, expanded = false) {
   }
   box.append(details);
 }
-function historyPage() {
+function statisticsPage(active = 0) {
+  list.replaceChildren();
+  list.scrollTop = 0;
+  const tabs = document.createElement("div");
+  tabs.className = "statistics-tabs";
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "Раздел статистики");
+  list.append(tabs);
+  ["Тренировки", "Упражнения", "Карта тела"].forEach((label, index) => {
+    const button = action(tabs, label, () => statisticsPage(index), "");
+    button.setAttribute("aria-pressed", String(index === active));
+  });
+  if (active === 2) return bodyMap();
+  if (active === 1) return library(false, true);
   if (!data.history.length)
     card().append(textNode("p", "Здесь появятся завершённые тренировки."));
   data.history.forEach((w, i) => showWorkout(w, i === 0));
 }
-function library(picking = false) {
+function library(picking = false, statistics = false) {
   if (picking) openSheet("Добавить упражнение");
   const parent = picking ? content : list;
   const search = document.createElement("input");
@@ -473,7 +486,7 @@ function library(picking = false) {
   function filter() {
     results.replaceChildren();
     const query = search.value.trim().toLowerCase();
-    create.hidden = data.library.some((e) => e.name.toLowerCase() === query);
+    create.hidden = statistics || data.library.some((e) => e.name.toLowerCase() === query);
     for (const exercise of data.library) {
       if (!(exercise.name + " " + exercise.group).toLowerCase().includes(query))
         continue;
@@ -483,6 +496,7 @@ function library(picking = false) {
         results,
         exercise.name,
         () => {
+          if (statistics) return showStats(exercise);
           if (!picking) return editExercise(exercise);
           addExercise(exercise);
           sheet.close();
@@ -491,7 +505,7 @@ function library(picking = false) {
         },
         "entry",
       );
-      if (!picking) {
+      if (!picking && !statistics) {
         const row = document.createElement("div");
         row.className = "library-row";
         results.append(row);
@@ -695,11 +709,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.2.5";
+const appVersion = "1.3.0";
 const releaseDate = "21 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "«История» теперь называется «Статистика». На вкладке «Карта тела» выберите период и нажмите на мышцу, чтобы увидеть упражнения и подходы.",
+  ],
+  [
+    "Forma 1.2.5",
     "Во вкладке «Упражнения» нажмите значок графика справа от названия. Смотрите средний вес, повторы, трудность и частоту тренировок по месяцам.",
   ],
   [
@@ -1021,7 +1039,7 @@ function render() {
   });
   document.getElementById("account").hidden = page !== 4;
   document.getElementById("appearance").hidden = page !== 4;
-  [home, () => library(), historyPage, backup, profile.render][page]();
+  [home, () => library(), () => statisticsPage(), backup, profile.render][page]();
 }
 let offlineStatus = "Для работы без сети откройте сайт через HTTPS.";
 async function prepareOffline() {

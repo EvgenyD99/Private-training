@@ -8,7 +8,7 @@ const profile = (() => {
     right: "M9 5L16 12L9 19",
     home: "M3 10L12 3L21 10V21H15V14H9V21H3Z",
     gym: "M2 10V14M5 6V18M8 9V15M8 12H16M16 9V15M19 6V18M22 10V14",
-    time: "M3 5V10H8M3 10A9 9 0 1 1 4 16M12 7V12L16 14",
+    chart: "M3 3V21H22M8 16V11M14 16V5M20 16V8",
     db: "M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12",
     user: "M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19C4 12 20 12 20 19V21",
   };
@@ -129,7 +129,7 @@ const profile = (() => {
   let period = 30;
 
   function decorateTab(tab, index) {
-    const key = ["home", "gym", "time", "db", "user"][index];
+    const key = ["home", "gym", "chart", "db", "user"][index];
     tab.insertAdjacentHTML("afterbegin", "<span>" + icon(key) + "</span>");
   }
 
