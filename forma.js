@@ -3,6 +3,65 @@ const panel = document.querySelector("dialog");
 const field = document.querySelector("#value");
 const list = document.querySelector(".scroller");
 const format = (n) => String(n).replace(".", ",");
+// Keep each panel open across re-renders without changing the saved workout.
+const comparisons = new WeakMap();
+function comparison(item) {
+  const past = previousPerformance(item);
+  if (!past)
+    return textNode("small", "После первой тренировки здесь появится сравнение.");
+
+  const when = new Date(past.start);
+  const today = new Date();
+  const dateLabel = when.toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: when.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  });
+  const previousLabel = when.toDateString() === today.toDateString()
+    ? when.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
+    : dateLabel;
+  const panel = document.createElement("details");
+  panel.className = "comparison";
+  panel.open = comparisons.get(item)?.open ?? false;
+  comparisons.set(item, panel);
+
+  const summary = document.createElement("summary");
+  const mode = item.mode === "Противовес" ? " · Противовес" : "";
+  summary.append(
+    textNode("small", "В прошлый раз · " + previousLabel + mode),
+    textNode("b", past.sets.map(([kg, reps]) => format(kg) + "×" + reps).join(" · ")),
+  );
+  const table = document.createElement("table");
+  table.setAttribute("aria-label", "Сравнение подходов · " + item.name);
+  const head = table.createTHead().insertRow();
+  head.append(
+    textNode("th", "№"),
+    textNode("th", previousLabel),
+    textNode("th", "Сегодня"),
+  );
+  const body = table.createTBody();
+  for (let i = 0; i < Math.max(past.sets.length, item.sets.length); i++) {
+    const row = body.insertRow();
+    row.append(textNode("th", i + 1));
+    for (const set of [past.sets[i], item.sets[i]]) {
+      const cell = row.insertCell();
+      if (set) {
+        const [kg, reps, effort] = set;
+        cell.append(
+          format(kg) + " кг × " + reps,
+          textNode("small", "Трудность " + effort + "/10"),
+        );
+      } else cell.textContent = "—";
+    }
+  }
+  panel.append(summary, table);
+  const current = textNode("div", "Сегодня");
+  current.className = "current-sets between";
+  current.append(textNode("small", "Записано подходов · " + item.sets.length));
+  const block = document.createDocumentFragment();
+  block.append(panel, current);
+  return block;
+}
 function workout() {
   const items = data.active.items;
   list.replaceChildren();
@@ -19,6 +78,9 @@ function workout() {
     action(heading, "•••", () => options(item), "more").ariaLabel =
       "Настройки упражнения";
     if (item.note) heading.after(textNode("small", item.note));
+    const labelsRow = card.querySelector(".labels");
+    if (item.mode === "Противовес") labelsRow.children[1].textContent = "Помощь, кг";
+    labelsRow.before(comparison(item));
     list.append(card);
     const rows = [...item.sets, item.draft];
     rows.forEach((set, index) => {
@@ -64,6 +126,10 @@ function edit(item, set, index, k) {
   panel.querySelector("#caption").textContent = labels[k];
   panel.querySelector("#context").textContent =
     item.name + " · Подход " + (index + 1);
+  const previous = previousPerformance(item)?.sets[index];
+  if (previous)
+    panel.querySelector("#context").textContent +=
+      " · В прошлый раз " + format(previous[k]) + [" кг", "", "/10"][k];
   const jumps = panel.querySelector("#jumps");
   jumps.replaceChildren();
   const steps = k === 0 ? [-5, -2.5, 2.5, 5] : k === 1 ? [-5, -2, 2, 5] : [];
@@ -276,14 +342,16 @@ function start(exercises = []) {
   save();
   list.scrollTop = 0;
 }
-function addExercise(exercise) {
-  let previous;
+function previousPerformance(exercise) {
   for (const w of data.history) {
-    previous = w.items
-      .find((e) => e.id === exercise.id && e.mode === exercise.mode)
-      ?.sets.at(-1);
-    if (previous) break;
+    const item = w.items.find(
+      (e) => e.id === exercise.id && e.mode === exercise.mode,
+    );
+    if (item?.sets.length) return { start: w.start, sets: item.sets };
   }
+}
+function addExercise(exercise) {
+  const previous = previousPerformance(exercise)?.sets.at(-1);
   data.active.items.push({
     ...exercise,
     sets: [],

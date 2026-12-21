@@ -507,3 +507,79 @@ dialog {
   padding: 0 10px;
   color: var(--accent);
 }
+
+.comparison {
+  margin: 14px 0 16px;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #faf9ff;
+}
+.comparison summary {
+  display: block;
+  position: relative;
+  padding: 12px 36px 12px 14px;
+  background: linear-gradient(110deg, #4935a8, #7059dc);
+  color: white;
+  line-height: 1.4;
+}
+.comparison summary::-webkit-details-marker {
+  display: none;
+}
+.comparison summary::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 7px);
+  right: 17px;
+  width: 9px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.comparison[open] summary::after {
+  transform: translateY(5px) rotate(225deg);
+}
+.comparison small,
+.current-sets small {
+  margin: 0;
+  font-size: 13px;
+  font-weight: normal;
+}
+.comparison summary small {
+  color: #efecff;
+  margin-bottom: 3px;
+}
+.comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.comparison th,
+.comparison td {
+  padding: 9px 2px;
+  border-bottom: 1px solid #e8e4fa;
+}
+.comparison th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: normal;
+}
+.comparison th:first-child {
+  width: 32px;
+}
+.comparison td small {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.comparison tr > :last-child {
+  font-weight: bold;
+  color: var(--accent);
+}
+.current-sets {
+  margin-bottom: 10px;
+  font-weight: bold;
+}
