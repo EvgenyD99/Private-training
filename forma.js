@@ -684,11 +684,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.2.2";
+const appVersion = "1.2.3";
 const releaseDate = "21 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "В «Профиле» откройте «Оформление». Выберите тему «Ирис», «Тиффани», «Светлая мята» или «Ночь».",
+  ],
+  [
+    "Forma 1.2.2",
     "В «Данных» можно узнать версию, проверить обновления и прочитать, что изменилось.",
   ],
   [
@@ -818,6 +822,53 @@ function about() {
   action(box, "Что нового?", showChanges, "about-news");
 }
 
+const themes = [
+  ["iris", "Ирис"],
+  ["tiffany", "Тиффани"],
+  ["mint", "Светлая мята"],
+  ["night", "Ночь"],
+];
+const themeKey = "forma.theme";
+function applyTheme(value) {
+  const name = themes.some(([id]) => id === value) ? value : "iris";
+  const root = document.documentElement;
+  root.dataset.theme = name;
+  if (page === 4) profile.redrawGraph();
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(root).getPropertyValue("--page").trim();
+  for (const button of document.querySelectorAll(".theme-choice")) {
+    button.setAttribute("aria-pressed", String(button.dataset.theme === name));
+  }
+}
+document.getElementById("appearance").onclick = appearance;
+function appearance() {
+  openSheet("Оформление");
+  const grid = document.createElement("div");
+  grid.className = "themes";
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Цветовая тема");
+  content.append(grid);
+  for (const [id, label] of themes) {
+    const button = action(grid, label, () => {
+      applyTheme(id);
+      try {
+        localStorage.setItem(themeKey, id);
+      } catch {
+        alert("Тема изменена, но сохранить её на устройстве не удалось.");
+      }
+    }, "theme-choice");
+    button.dataset.theme = id;
+    button.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === id));
+    const swatch = document.createElement("span");
+    swatch.className = "theme-sample";
+    swatch.setAttribute("aria-hidden", "true");
+    swatch.innerHTML = '<span class="logo"><i></i><i></i><i></i></span>';
+    button.prepend(swatch);
+  }
+  content.append(textNode("p", "Выбранная тема сохраняется на этом устройстве."));
+  action(content, "Готово", () => sheet.close(), "primary");
+}
+
 function backup() {
   const box = card();
   box.append(
@@ -917,6 +968,7 @@ function render() {
     if (index === page) tab.setAttribute("aria-current", "page");
   });
   document.getElementById("account").hidden = page !== 4;
+  document.getElementById("appearance").hidden = page !== 4;
   [home, () => library(), historyPage, backup, profile.render][page]();
 }
 let offlineStatus = "Для работы без сети откройте сайт через HTTPS.";
@@ -934,6 +986,7 @@ async function prepareOffline() {
 }
 function init() {
   try {
+    applyTheme(localStorage.getItem(themeKey));
     snapshot = localStorage.getItem(key);
     data =
       snapshot === null
@@ -971,6 +1024,9 @@ function init() {
     if (page === 0 && data.active) updateTime();
   }, 10000);
   window.addEventListener("storage", (event) => {
+    if (event.key === themeKey) {
+      applyTheme(event.newValue);
+    }
     if (event.key === key || event.key === null) location.reload();
   });
   prepareOffline();

@@ -47,10 +47,13 @@ const profile = (() => {
       width = canvas.clientWidth;
     canvas.width = width * 3;
     canvas.height = 300;
+    const colors = getComputedStyle(canvas);
+    const line = colors.getPropertyValue("--on-feature").trim();
+    const point = colors.getPropertyValue("--point").trim();
     const pen = canvas.getContext("2d");
     pen.scale(3, 3);
     pen.font = "12px Arial";
-    pen.fillStyle = "#efeaff";
+    pen.fillStyle = line;
     canvas.setAttribute(
       "aria-label",
       metrics[metric][0] +
@@ -73,7 +76,7 @@ const profile = (() => {
       high === low ? 40 : 11 + (54 * (high - r.values[metric])) / (high - low),
     ]);
     pen.setLineDash([3, 5]);
-    pen.strokeStyle = "#ffffff40";
+    pen.strokeStyle = line + "40";
     for (const y of [11, 38, 65]) {
       pen.beginPath();
       pen.moveTo(0, y);
@@ -85,22 +88,23 @@ const profile = (() => {
     xy.forEach(([x, y]) => pen.lineTo(x, y));
     pen.lineWidth = 2.5;
     pen.lineJoin = "round";
-    pen.strokeStyle = "white";
+    pen.strokeStyle = line;
     pen.stroke();
     pen.lineTo(xy.at(-1)[0], 77);
     pen.lineTo(6, 77);
     const gradient = pen.createLinearGradient(0, 5, 0, 77);
-    gradient.addColorStop(0, "#ffffff50");
-    gradient.addColorStop(1, "#ffffff00");
+    gradient.addColorStop(0, line + "50");
+    gradient.addColorStop(1, line + "00");
     pen.fillStyle = gradient;
     pen.fill();
     xy.forEach(([x, y], i) => {
       pen.beginPath();
       pen.arc(x, y, i === xy.length - 1 ? 5 : 3, 0, Math.PI * 2);
-      pen.fillStyle = i === xy.length - 1 ? "#73f2e7" : "white";
+      pen.fillStyle = i === xy.length - 1 ? point : line;
       pen.fill();
+      if (i === xy.length - 1) pen.stroke();
     });
-    pen.fillStyle = "#eeeaff";
+    pen.fillStyle = line;
     pen.fillText(dateLabel(points[0].date), 0, 94);
     pen.textAlign = "right";
     pen.fillText(dateLabel(points.at(-1).date), width, 94);
@@ -424,7 +428,9 @@ const profile = (() => {
     $("indices").append(box);
   }
 
+  let drawGraph;
   function render() {
+    drawGraph = null;
     const info = data.profile || {
       name: "",
       birth: "",
@@ -483,7 +489,8 @@ const profile = (() => {
       );
       button.setAttribute("aria-pressed", String(period === days));
     }
-    plot(points, metric);
+    drawGraph = () => plot(points, metric);
+    drawGraph();
     for (const key of visible) {
       if (key === metric) continue;
       const [name, suffix, shape] = metrics[key];
@@ -519,5 +526,5 @@ const profile = (() => {
     };
   }
   $("account").insertAdjacentHTML("beforeend", icon("edit"));
-  return { valid, render, decorateTab };
+  return { valid, render, decorateTab, redrawGraph: () => drawGraph?.() };
 })();

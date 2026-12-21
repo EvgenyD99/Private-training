@@ -1,10 +1,80 @@
+:root,
+[data-theme="iris"] {
+  --outer: #e5e4ef;
+  --page: #f5f4fc;
+  --surface: #ffffff;
+  --ink: #252243;
+  --muted: #676281;
+  --accent: #5745bf;
+  --on-accent: #ffffff;
+  --soft: #e9e5ff;
+  --light: #f4f3fa;
+  --line: #eae8f5;
+  --edge: #d7d4e8;
+  --feature: linear-gradient(120deg, #4635a4, #6952cf 70%, #705ad1);
+  --on-feature: #ffffff;
+  --feature-action: #4735a9;
+  --point: #73f2e7;
+  --danger: #ac304d;
+  --danger-bg: #fff0f2;
+}
+[data-theme="tiffany"] {
+  --outer: #c4e6e5;
+  --page: #ecfafa;
+  --ink: #0c3038;
+  --muted: #41666b;
+  --accent: #006d71;
+  --soft: #c0f1ee;
+  --light: #e7f8f7;
+  --line: #d1eceb;
+  --edge: #abcfce;
+  --feature: linear-gradient(115deg, #0abab5, #81d8d0);
+  --on-feature: #032e35;
+  --feature-action: #005f64;
+  --point: #ffffff;
+}
+[data-theme="mint"] {
+  --outer: #d7ecdf;
+  --page: #f1fbf4;
+  --ink: #18392c;
+  --muted: #486958;
+  --accent: #236b4c;
+  --soft: #d4f5e1;
+  --light: #ecf9ef;
+  --line: #d9eee1;
+  --edge: #bbd9c8;
+  --feature: linear-gradient(115deg, #abebce, #e1f9ce);
+  --on-feature: #143f30;
+  --feature-action: #226144;
+  --point: #ffffff;
+}
+[data-theme="night"] {
+  color-scheme: dark;
+  --outer: #0c101b;
+  --page: #121725;
+  --surface: #1d2435;
+  --ink: #f0f3ff;
+  --muted: #b7c1d9;
+  --accent: #b5c3ff;
+  --on-accent: #162044;
+  --soft: #303e61;
+  --light: #252f46;
+  --line: #323c53;
+  --edge: #4a5874;
+  --feature: linear-gradient(115deg, #26385f, #434885);
+  --on-feature: #ffffff;
+  --feature-action: #263862;
+  --point: #91e2ff;
+  --danger: #ff9faf;
+  --danger-bg: #482834;
+}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: #e5e9ec;
-  color: #192732;
+  background: var(--outer);
+  color: var(--ink);
   font:
     16px Arial,
     sans-serif;
@@ -18,11 +88,6 @@ h2 {
   letter-spacing: -0.6px;
 }
 article {
-  --ink: #132f30;
-  --muted: #607675;
-  --accent: #00796b;
-  --soft: #d9f3eb;
-  background: #f2f7f6;
   color: var(--ink);
   border-radius: 29px;
   overflow: hidden;
@@ -93,7 +158,7 @@ button:active {
 }
 .end {
   font-size: 14px;
-  background: white;
+  background: var(--surface);
   padding: 0 15px;
   min-height: 38px;
   color: var(--accent);
@@ -118,7 +183,7 @@ small,
   padding: 0 15px 10px;
 }
 .card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   margin-bottom: 12px;
   padding: 17px 14px 14px;
@@ -151,7 +216,7 @@ h3 {
 .tick {
   border-radius: 12px;
   background: var(--accent);
-  color: white;
+  color: var(--on-accent);
   font-size: 20px;
 }
 .row small {
@@ -168,20 +233,13 @@ footer {
   padding: 12px 16px 22px;
 }
 .primary {
-  color: white;
+  color: var(--on-accent);
   background: var(--accent);
   width: 100%;
   min-height: 54px;
 }
-body {
-  background: #e5e4ef;
-}
 article {
-  --ink: #252243;
-  --accent: #5745bf;
-  --soft: #e9e5ff;
-  --muted: #6d6987;
-  background: #f5f4fc;
+  background: var(--page);
   margin: auto;
   width: min(100%, 460px);
   height: 100dvh;
@@ -199,20 +257,20 @@ button {
   gap: 6px;
 }
 .row.done {
-  background: white;
-  border-bottom: 1px solid #eeedf5;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
-  color: #494567;
+  color: var(--muted);
 }
 .delete-set {
   display: grid;
   place-items: center;
   flex: 0 0 48px;
-  color: #ac304d;
+  color: var(--danger);
   background: transparent;
 }
 .delete-set:active {
-  background: #fff0f2;
+  background: var(--danger-bg);
 }
 .saved-set {
   font-size: 15px;
@@ -220,7 +278,7 @@ button {
   margin-top: 4px;
 }
 .row:not(.done) button:not(.tick) {
-  background: #efedfc;
+  background: var(--soft);
   font-size: 19px;
   border-radius: 12px;
 }
@@ -232,32 +290,33 @@ button {
 .card {
   padding: 18px 14px 14px;
   margin-bottom: 16px;
-  border: 1px solid #ebe9f7;
+  border: 1px solid var(--line);
 }
 h3 {
   overflow-wrap: anywhere;
 }
 dialog {
+  background: var(--surface);
   border: none;
   margin: auto auto 0;
   padding: 20px 20px max(24px, env(safe-area-inset-bottom));
   width: min(100%, 460px);
   max-width: 100%;
   max-height: 100dvh;
-  color: #252243;
+  color: var(--ink);
   border-radius: 28px 28px 0 0;
 }
 dialog::backdrop {
   background: #18143655;
 }
 #close {
-  background: #f4f3fa;
+  background: var(--light);
   width: 48px;
   font-size: 26px;
   font-weight: 400;
 }
 #context {
-  color: #696287;
+  color: var(--muted);
   font-size: 14px;
   margin: 6px 0 20px;
 }
@@ -273,7 +332,7 @@ dialog::backdrop {
 .controls button {
   height: 72px;
   font-size: 36px;
-  background: #ece9ff;
+  background: var(--soft);
   color: var(--accent);
   border-radius: 20px;
 }
@@ -290,8 +349,8 @@ dialog::backdrop {
 }
 #jumps button {
   flex: 1;
-  background: #f5f4fb;
-  color: #51487d;
+  background: var(--light);
+  color: var(--accent);
 }
 footer {
   padding-top: 8px;
@@ -321,8 +380,8 @@ footer {
 }
 nav {
   display: flex;
-  background: white;
-  border-top: 1px solid #ebe9f7;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
   padding: 6px 6px max(8px, env(safe-area-inset-bottom));
 }
 nav button {
@@ -336,22 +395,22 @@ nav .active {
 p {
   line-height: 1.45;
   margin: 8px 0;
-  color: #625e7d;
+  color: var(--muted);
 }
 .hero {
-  background: linear-gradient(125deg, #4635a0, #7663db);
-  color: white;
+  background: var(--feature);
+  color: var(--on-feature);
   padding: 22px;
   border-radius: 22px;
   margin-bottom: 22px;
 }
 .hero p {
-  color: #f0ecff;
+  color: var(--on-feature);
   margin-bottom: 20px;
 }
 .hero .primary {
   background: white;
-  color: #4735a9;
+  color: var(--feature-action);
 }
 .hero h2 {
   margin: 0;
@@ -368,7 +427,7 @@ p {
 }
 #dismiss {
   font-size: 26px;
-  background: #f4f3fa;
+  background: var(--light);
 }
 .card small {
   display: block;
@@ -383,7 +442,7 @@ p {
   display: block;
   width: 100%;
   text-align: left;
-  border-bottom: 1px solid #edeaf7;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   padding: 14px 0;
   overflow-wrap: anywhere;
@@ -406,8 +465,8 @@ textarea,
 select,
 .search {
   display: block;
-  border: 1px solid #dedcec;
-  background: white;
+  border: 1px solid var(--edge);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -418,7 +477,7 @@ select,
 }
 label {
   display: block;
-  color: #575373;
+  color: var(--muted);
   font-size: 15px;
   margin-top: 14px;
 }
@@ -426,8 +485,8 @@ label {
   margin-top: 5px;
 }
 .danger {
-  color: #ac304d;
-  background: #fff0f2;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 button:disabled {
   opacity: 0.45;
@@ -461,7 +520,7 @@ dialog {
   margin: 14px 0 0;
   padding: 0;
   min-width: 0;
-  color: #575373;
+  color: var(--muted);
   font-size: 15px;
 }
 .group-options {
@@ -477,14 +536,14 @@ dialog {
   min-height: 44px;
   margin: 0;
   padding: 6px 10px;
-  background: #f5f4fb;
+  background: var(--light);
   border-radius: 12px;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 .group-options label:has(:checked) {
   background: var(--soft);
-  color: #4231a2;
+  color: var(--accent);
 }
 #content .group-options input {
   flex: 0 0 18px;
@@ -512,14 +571,14 @@ dialog {
   margin: 14px 0 16px;
   border-radius: 15px;
   overflow: hidden;
-  background: #faf9ff;
+  background: var(--light);
 }
 .comparison summary {
   display: block;
   position: relative;
   padding: 12px 36px 12px 14px;
-  background: linear-gradient(110deg, #4935a8, #7059dc);
-  color: white;
+  background: var(--feature);
+  color: var(--on-feature);
   line-height: 1.4;
 }
 .comparison summary::-webkit-details-marker {
@@ -532,7 +591,7 @@ dialog {
   right: 17px;
   width: 9px;
   height: 9px;
-  border: solid white;
+  border: solid currentColor;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -546,7 +605,7 @@ dialog {
   font-weight: normal;
 }
 .comparison summary small {
-  color: #efecff;
+  color: var(--on-feature);
   margin-bottom: 3px;
 }
 .comparison table {
@@ -561,7 +620,7 @@ dialog {
 .comparison th,
 .comparison td {
   padding: 9px 2px;
-  border-bottom: 1px solid #e8e4fa;
+  border-bottom: 1px solid var(--line);
 }
 .comparison th {
   color: var(--muted);
@@ -606,4 +665,70 @@ dialog {
   color: var(--accent);
   width: 100%;
   margin-top: 5px;
+}
+
+#appearance {
+  background: var(--soft);
+  padding: 0 12px;
+  min-height: 44px;
+}
+#appearance::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--feature);
+  border: 1px solid var(--accent);
+}
+.themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.theme-choice {
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  padding: 6px 6px 12px;
+  background: var(--page);
+  color: var(--ink);
+  border: 2px solid var(--edge);
+  font-size: 15px;
+}
+.theme-sample {
+  display: grid;
+  height: 72px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--feature);
+  margin-bottom: 10px;
+}
+.theme-sample i {
+  background: var(--on-feature);
+}
+.theme-choice[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.theme-choice[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  border-radius: 50%;
+  width: 24px;
+  line-height: 24px;
+  color: var(--feature-action);
+  background: white;
+}
+@media (max-width: 350px) {
+  #appearance {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+  .theme-choice {
+    font-size: 13px;
+  }
 }

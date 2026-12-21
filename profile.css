@@ -5,7 +5,7 @@
 }
 #account {
   padding: 0 14px;
-  background: white;
+  background: var(--surface);
   max-width: 57%;
   font-size: 15px;
 }
@@ -15,13 +15,13 @@
   white-space: nowrap;
 }
 #hero {
-  background: linear-gradient(120deg, #4635a4, #6850d4 66%, #7963de);
-  color: white;
+  background: var(--feature);
+  color: var(--on-feature);
   overflow: hidden;
   padding: 18px 18px 15px;
 }
 #hero small {
-  color: #e8e3ff;
+  color: var(--on-feature);
   font-size: 13px;
 }
 #hero .flex {
@@ -48,7 +48,7 @@
 }
 #delta {
   font-size: 14px;
-  color: #fff;
+  color: var(--on-feature);
 }
 #graph {
   width: 100%;
@@ -58,7 +58,7 @@
 #range {
   display: flex;
   margin-top: 12px;
-  background: #29167944;
+  background: rgb(0 0 0 / 8%);
   border-radius: 13px;
   padding: 3px;
 }
@@ -71,7 +71,7 @@
 }
 #range .on {
   background: white;
-  color: var(--accent);
+  color: var(--feature-action);
   font-weight: bold;
 }
 .metric-card {
@@ -119,7 +119,7 @@
   font-size: 15px;
 }
 .measurement + .measurement {
-  border-top: 1px solid #eeedf5;
+  border-top: 1px solid var(--line);
 }
 .measurement b {
   margin-left: auto;
@@ -127,7 +127,7 @@
 .measurement svg,
 .metric-card > svg {
   width: 17px;
-  color: #827e99;
+  color: var(--muted);
 }
 #empty {
   text-align: center;
@@ -262,7 +262,7 @@ nav button:first-child {
 }
 .step {
   flex: 1;
-  background: var(--light, #f5f4fb);
+  background: var(--light);
   color: var(--accent);
 }
 #content .controls {
@@ -272,7 +272,7 @@ nav button:first-child {
   margin-top: 16px;
 }
 #measurementError {
-  color: #a22d45;
+  color: var(--danger);
 }
 #age {
   color: var(--accent);
