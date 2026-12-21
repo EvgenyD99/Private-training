@@ -583,3 +583,27 @@ dialog {
   margin-bottom: 10px;
   font-weight: bold;
 }
+
+.about-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.about-heading span {
+  color: var(--accent);
+  background: var(--soft);
+  padding: 5px 10px;
+  font-size: 13px;
+  letter-spacing: normal;
+  border-radius: 12px;
+}
+#update-status:empty {
+  margin: 0;
+}
+.about-news {
+  color: var(--accent);
+  width: 100%;
+  margin-top: 5px;
+}

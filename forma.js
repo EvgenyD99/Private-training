@@ -684,6 +684,140 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
+const appVersion = "1.2.2";
+const releaseDate = "21 декабря 2026 г.";
+const changes = [
+  [
+    "Forma " + appVersion,
+    "В «Данных» можно узнать версию, проверить обновления и прочитать, что изменилось.",
+  ],
+  [
+    "Forma 1.2.1",
+    "Нажмите на сводку «В прошлый раз» в тренировке, чтобы сравнить подходы, вес, повторы и трудность.",
+  ],
+  [
+    "Удаление подходов",
+    "Корзина справа от подхода работает в текущей тренировке и в истории.",
+  ],
+  [
+    "Forma 1.1",
+    "В профиле появились дневник замеров и графики веса, обхвата талии и других показателей.",
+  ],
+];
+
+function showChanges() {
+  openSheet("Что нового?");
+  for (const [title, description] of changes) {
+    content.append(textNode("h3", title), textNode("p", description));
+  }
+}
+
+// A newer worker can already control an older open page after clients.claim().
+function installedVersion(worker) {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => {
+      channel.port1.close();
+      reject(new Error("No version response"));
+    }, 4000);
+    channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      if (typeof data === "string" && data) resolve(data);
+      else reject(new Error("Missing version"));
+    };
+    worker.postMessage("forma-version", [channel.port2]);
+  });
+}
+
+async function latestVersion() {
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) throw new Error("Missing registration");
+  await registration.update();
+  const worker =
+    registration.installing || registration.waiting || registration.active;
+  if (worker.state !== "activated") {
+    await new Promise((resolve, reject) => {
+      const check = () => {
+        if (worker.state === "activated") resolve();
+        else if (worker.state === "redundant") reject(new Error("Install failed"));
+        else return;
+        worker.removeEventListener("statechange", check);
+      };
+      worker.addEventListener("statechange", check);
+      check();
+    });
+  }
+  return installedVersion(worker);
+}
+
+let checking = false;
+let readyVersion = "";
+let checkMessage = "";
+function updateControls() {
+  const button = document.getElementById("check-update");
+  if (!button) return;
+  button.disabled = checking;
+  button.textContent = checking
+    ? "Проверяем…"
+    : readyVersion
+      ? "Открыть Forma " + readyVersion
+      : "Проверить обновления";
+  document.getElementById("update-status").textContent = checkMessage;
+}
+
+async function checkUpdate() {
+  if (readyVersion) return location.reload();
+  if (checking) return;
+  checking = true;
+  checkMessage = "";
+  updateControls();
+  let timer;
+  try {
+    if (!navigator.onLine) throw new Error("Offline");
+    const version = await Promise.race([
+      latestVersion(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Timeout")), 20000);
+      }),
+    ]);
+    if (version === appVersion) {
+      checkMessage = "У вас последняя версия Forma.";
+    } else {
+      readyVersion = version;
+      checkMessage =
+        "Обновление готово. При перезапуске Forma записи сохранятся.";
+    }
+  } catch {
+    checkMessage = navigator.onLine
+      ? "Не удалось проверить обновления. Проверьте соединение и повторите попытку."
+      : "Нет интернета. Подключитесь к сети и повторите проверку.";
+  } finally {
+    clearTimeout(timer);
+    checking = false;
+    updateControls();
+  }
+}
+
+function about() {
+  const box = card();
+  const heading = textNode("h3", "О приложении");
+  heading.className = "about-heading";
+  heading.append(textNode("span", "Версия " + appVersion));
+  box.append(heading, textNode("p", "Дата обновления · " + releaseDate));
+  const status = textNode("p", "");
+  status.id = "update-status";
+  status.setAttribute("role", "status");
+  box.append(status);
+  if ("serviceWorker" in navigator) {
+    action(box, "Проверить обновления", checkUpdate).id = "check-update";
+    updateControls();
+  } else {
+    status.textContent = "Для обновления откройте Forma через HTTPS в Safari или Chrome.";
+  }
+  action(box, "Что нового?", showChanges, "about-news");
+}
+
 function backup() {
   const box = card();
   box.append(
@@ -742,13 +876,14 @@ function backup() {
     page = 0;
     save();
   };
+  about();
   const status = card();
   status.append(
     textNode("h3", "Работа без интернета"),
     textNode("p", offlineStatus),
     textNode(
       "p",
-      "Чтобы установить Forma, откройте меню Chrome и выберите «Добавить на главный экран».",
+      "На iPhone в Safari выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите «Добавить на главный экран».",
     ),
   );
 }
