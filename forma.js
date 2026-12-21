@@ -33,25 +33,16 @@ function workout() {
         cell.onclick = () => edit(item, set, index, k);
         row.append(cell);
       });
-      const tick = document.createElement("button");
-      tick.className = "tick";
-      tick.textContent = "✓";
       if (done) {
-        tick.ariaLabel = "Отменить запись подхода " + (index + 1);
-        tick.onclick = () => {
-          if (!confirm("Удалить подход " + (index + 1) + "?")) return;
-          item.sets.splice(index, 1);
-          save();
-        };
+        addDeleteButton(row, data.active, item, index);
       } else {
-        tick.setAttribute("aria-label", "Записать подход");
-        tick.onclick = () => {
+        const tick = action(row, "✓", () => {
           item.sets.push(set);
           item.draft = set.slice();
           save();
-        };
+        }, "tick");
+        tick.ariaLabel = "Записать подход";
       }
-      row.append(tick);
       card.append(row);
     });
   }
@@ -273,6 +264,7 @@ function updateTime() {
     count(w);
 }
 function navigate(index) {
+  historyPanels = new WeakMap();
   page = index;
   render();
   list.scrollTop = 0;
@@ -331,10 +323,38 @@ function home() {
     action(box, "Открыть упражнения", () => navigate(1));
   }
 }
+let historyPanels = new WeakMap();
+function addDeleteButton(row, w, item, index) {
+  const label = `Удалить подход №${index + 1} · ${item.name}`;
+  function remove() {
+    const archived = w !== data.active;
+    const last = archived && count(w) === 1;
+    const [kg, reps, effort] = item.sets[index];
+    const message = [
+      label + "?",
+      format(kg) + " кг × " + reps + " · Трудность " + effort + "/10",
+    ];
+    if (archived) message.push(date(w.start));
+    if (last)
+      message.push("Это единственный подход. Тренировка тоже исчезнет из истории.");
+    if (!confirm(message.join("\n"))) return;
+    item.sets.splice(index, 1);
+    if (archived && !item.sets.length)
+      w.items = w.items.filter((entry) => entry !== item);
+    if (last) data.history = data.history.filter((entry) => entry !== w);
+    save();
+  }
+  const button = action(row, "", remove, "delete-set");
+  button.ariaLabel = label;
+  button.title = "Удалить подход";
+  button.innerHTML =
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
+}
 function showWorkout(w, expanded = false) {
   const box = card();
   const details = document.createElement("details");
-  details.open = expanded;
+  details.open = historyPanels.get(w)?.open ?? expanded;
+  historyPanels.set(w, details);
   details.append(
     textNode("summary", date(w.start)),
     textNode("small", minutes(w) + " мин · Подходов: " + count(w)),
@@ -343,14 +363,15 @@ function showWorkout(w, expanded = false) {
     const record = textNode("div", item.name);
     record.className = "record";
     record.append(textNode("small", item.mode));
-    for (const [kg, reps, effort] of item.sets) {
-      record.append(
-        textNode(
-          "p",
-          format(kg) + " кг × " + reps + " · Трудность " + effort + "/10",
-        ),
+    item.sets.forEach(([kg, reps, effort], index) => {
+      const row = textNode(
+        "div",
+        format(kg) + " кг × " + reps + " · Трудность " + effort + "/10",
       );
-    }
+      row.className = "between saved-set";
+      addDeleteButton(row, w, item, index);
+      record.append(row);
+    });
     details.append(record);
   }
   if (!data.active) {
@@ -557,7 +578,7 @@ function options(item) {
     content.append(
       textNode(
         "p",
-        "Чтобы удалить подход, нажмите на галочку в записанной строке.",
+        "Чтобы удалить подход, нажмите на корзину справа от него.",
       ),
     );
 }

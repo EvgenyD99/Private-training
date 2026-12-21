@@ -154,10 +154,6 @@ h3 {
   color: white;
   font-size: 20px;
 }
-.done .tick {
-  background: none;
-  color: var(--accent);
-}
 .row small {
   font-size: 13px;
 }
@@ -208,16 +204,27 @@ button {
   border-radius: 0;
   color: #494567;
 }
-.row.done .tick {
-  color: #6555bf;
-  line-height: 48px;
+.delete-set {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  color: #ac304d;
+  background: transparent;
 }
-.row button:not(.tick) {
+.delete-set:active {
+  background: #fff0f2;
+}
+.saved-set {
+  font-size: 15px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.row:not(.done) button:not(.tick) {
   background: #efedfc;
   font-size: 19px;
   border-radius: 12px;
 }
-.row.done button:not(.tick) {
+.row.done button:not(.delete-set) {
   background: none;
   font-size: 16px;
   font-weight: 400;
