@@ -391,9 +391,7 @@ function bodyMap() {
                     '<p class="between"><small>№ ' +
                     (j + 1) +
                     "</small><b>" +
-                    format(w) +
-                    " кг × " +
-                    n +
+                    describeSet(row.unit, [w, n]) +
                     "</b><small>Трудность " +
                     d +
                     "/10</small></p>",

@@ -258,3 +258,27 @@
 .stats .month {
   -webkit-tap-highlight-color: transparent;
 }
+
+.stats .time-metrics {
+  flex-wrap: wrap;
+}
+.stats .time-metrics button {
+  flex: 1 0 29%;
+  font-size: 12px;
+}
+.stats #times {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  padding: 12px 0;
+  background: var(--light);
+  border-radius: 14px;
+  margin: 12px 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+.stats #times small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}

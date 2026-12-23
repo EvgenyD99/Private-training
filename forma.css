@@ -78,7 +78,8 @@
   --light: #eff2f4;
   --line: #dce1e5;
   --edge: #bbc3ca;
-  --feature: repeating-linear-gradient(0deg, #ffffff14 0 1px, transparent 1px 3px),
+  --feature:
+    repeating-linear-gradient(0deg, #ffffff14 0 1px, transparent 1px 3px),
     linear-gradient(120deg, #a4afb9, #e1e6e9 42%, #b4bec6 73%, #cbd2d7);
   --on-feature: #1d272e;
   --feature-action: #36434d;
@@ -94,8 +95,11 @@
   --light: #f7f5ee;
   --line: #ebe4da;
   --edge: #d7c8b3;
-  --feature: radial-gradient(circle at 15px 12px, #fff8df55 1px, transparent 1.5px) 0 0 / 61px 43px,
-    radial-gradient(circle at 32px 19px, #fff8df40 1px, transparent 1.6px) 0 0 / 47px 59px,
+  --feature:
+    radial-gradient(circle at 15px 12px, #fff8df55 1px, transparent 1.5px) 0 0 /
+      61px 43px,
+    radial-gradient(circle at 32px 19px, #fff8df40 1px, transparent 1.6px) 0 0 /
+      47px 59px,
     linear-gradient(125deg, #073e36, #17634e);
   --on-feature: #fffaf0;
   --feature-action: #9c1932;
@@ -106,7 +110,8 @@
   width: 52px;
   height: 45px;
   margin-top: -12px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 45'%3E%3Cpath d='M13 0V17M36 0V26' stroke='%23ae7a31'/%3E%3Cpath d='M10 15h6v5h-6zM33 24h6v4h-6z' fill='%23c69742'/%3E%3Ccircle cx='13' cy='27' r='10' fill='%23b52841'/%3E%3Ccircle cx='36' cy='34' r='8' fill='%23126150'/%3E%3Cpath d='m13 20 1.5 5.5L20 27l-5.5 1.5L13 34l-1.5-5.5L6 27l5.5-1.5zM25 5l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM45 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1z' fill='%23e4b151'/%3E%3Cpath d='m29 32 4 3 3-3 3 3 4-3' stroke='%23ffe0a2' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 45'%3E%3Cpath d='M13 0V17M36 0V26' stroke='%23ae7a31'/%3E%3Cpath d='M10 15h6v5h-6zM33 24h6v4h-6z' fill='%23c69742'/%3E%3Ccircle cx='13' cy='27' r='10' fill='%23b52841'/%3E%3Ccircle cx='36' cy='34' r='8' fill='%23126150'/%3E%3Cpath d='m13 20 1.5 5.5L20 27l-5.5 1.5L13 34l-1.5-5.5L6 27l5.5-1.5zM25 5l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM45 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1z' fill='%23e4b151'/%3E%3Cpath d='m29 32 4 3 3-3 3 3 4-3' stroke='%23ffe0a2' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 .theme-choice[data-theme="winter"] .theme-sample .logo i {
   background: #ffdc8a;
@@ -779,4 +784,86 @@ dialog {
   .theme-choice {
     font-size: 13px;
   }
+}
+
+.no-weight .row {
+  grid-template-columns: 20px repeat(2, minmax(0, 1fr)) 48px;
+}
+.timed-draft {
+  font-variant-numeric: tabular-nums;
+  margin-top: 14px;
+}
+.timed-draft .between {
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+.timed-draft small {
+  font-weight: 400;
+  margin: 0;
+}
+.timed-draft > small {
+  display: block;
+  text-align: center;
+  margin-top: 9px;
+  font-size: 13px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--light);
+}
+.stepper button {
+  background: var(--surface);
+  color: var(--accent);
+  width: 21%;
+  font-size: 21px;
+}
+.stepper .digit {
+  flex: 1;
+  background: none;
+  color: var(--ink);
+  font-size: 25px;
+}
+.stepper.seconds {
+  background: var(--soft);
+  padding: 7px;
+}
+.seconds button {
+  min-height: 56px;
+  font-size: 18px;
+}
+.seconds .digit {
+  color: var(--accent);
+  font-size: clamp(28px, 9vw, 38px);
+  letter-spacing: -1px;
+}
+.timed-draft .primary {
+  margin-top: 14px;
+}
+.time-form label {
+  text-align: center;
+  flex: 1;
+  min-width: 0;
+}
+#content .time-form input {
+  font-size: 29px;
+  font-weight: 600;
+  text-align: center;
+  min-width: 0;
+  padding: 10px 0;
+}
+.quick-times {
+  display: flex;
+  gap: 4px;
+}
+.quick-times button {
+  flex: 1;
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.time-form p {
+  color: var(--danger);
 }
