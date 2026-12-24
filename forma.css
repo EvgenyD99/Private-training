@@ -867,3 +867,126 @@ dialog {
 .time-form p {
   color: var(--danger);
 }
+
+/* Only confirmed sets carry a check mark. */
+.recorded-mark {
+  color: #147555;
+  font-size: 16px;
+  font-weight: bold;
+  margin-right: 3px;
+}
+[data-theme="night"] .recorded-mark {
+  color: #81e7ba;
+}
+.card .row {
+  grid-template-columns: 34px repeat(3, minmax(0, 1fr)) 48px;
+}
+.card.no-weight .row {
+  grid-template-columns: 34px repeat(2, minmax(0, 1fr)) 48px;
+}
+.compact-sets.card .row {
+  grid-template-columns: 34px repeat(3, minmax(0, 1fr)) 80px;
+  gap: 4px;
+}
+.compact-sets.card.no-weight .row {
+  grid-template-columns: 34px repeat(2, minmax(0, 1fr)) 80px;
+}
+.compact-sets .tick {
+  font-size: 14px;
+}
+.new-set {
+  font-weight: 600;
+  margin: 12px 0 6px;
+  font-size: 15px;
+}
+.row button:not(.delete-set) {
+  overflow-wrap: anywhere;
+}
+.card .draft-warning,
+.exercise-summary small {
+  color: var(--danger);
+  display: block;
+  font-size: 13px;
+  margin: 6px 0 0;
+  font-weight: 400;
+}
+.title {
+  position: relative;
+}
+.set-notice {
+  position: absolute;
+  inset: 6px 15px;
+  padding: 0 12px;
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.exercise-total {
+  padding: 13px 15px;
+  font-weight: 600;
+  color: var(--on-feature);
+  background: var(--feature);
+  border-radius: 16px;
+}
+.exercise-total b {
+  font-size: 25px;
+}
+.workout-summary p {
+  font-size: 14px;
+}
+.pending {
+  color: var(--danger);
+  background: var(--danger-bg);
+  padding: 10px;
+  border-radius: 12px;
+}
+#content .exercise-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-weight: 500;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 9px 0;
+  margin: 0;
+  font-size: 15px;
+}
+.exercise-summary span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.exercise-summary b {
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: 14px;
+}
+.exercise-summary::after {
+  content: "›";
+  color: var(--muted);
+  font-size: 20px;
+}
+#content .workout-summary .primary {
+  margin-top: 16px;
+}
+@media (max-width: 375px) {
+  .compact-sets.card .row {
+    grid-template-columns: 30px repeat(3, minmax(0, 1fr)) 68px;
+    gap: 3px;
+  }
+  .compact-sets.card.no-weight .row {
+    grid-template-columns: 30px repeat(2, minmax(0, 1fr)) 68px;
+  }
+  .compact-sets .tick {
+    font-size: 12px;
+  }
+  .compact-sets .labels {
+    font-size: 10px;
+  }
+  .card .row small {
+    font-size: 12px;
+  }
+}

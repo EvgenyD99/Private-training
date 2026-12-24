@@ -89,6 +89,7 @@ function workout() {
     if (weightMode(item.mode) === "Противовес")
       labelsRow.children[1].textContent = "Помощь, кг";
     const time = timed(item.mode);
+    if (!time) card.classList.add("compact-sets");
     if (time) labelsRow.children[2].textContent = "Время";
     if (!weighted(item.mode)) {
       card.classList.add("no-weight");
@@ -102,7 +103,18 @@ function workout() {
       const done = index < item.sets.length;
       const row = document.createElement("div");
       row.className = done ? "row done" : "row";
-      row.innerHTML = "<small>" + (index + 1) + "</small>";
+      const number = textNode("small", index + 1);
+      if (done) {
+        const mark = textNode("span", "✓");
+        mark.className = "recorded-mark";
+        mark.ariaLabel = "Записан";
+        number.prepend(mark);
+      } else {
+        const caption = textNode("div", "Новый подход");
+        caption.className = "new-set";
+        card.append(caption);
+      }
+      row.append(number);
       set.forEach((number, k) => {
         const cell = document.createElement("button");
         if (!weighted(item.mode) && k === 0) return;
@@ -118,12 +130,17 @@ function workout() {
       if (done) {
         addDeleteButton(row, data.active, item, index);
       } else {
-        const tick = action(row, "✓", () => recordSet(item), "tick");
+        const tick = action(row, "Записать", () => recordSet(item), "tick");
         tick.ariaLabel = "Записать подход";
       }
       card.append(row);
     });
     if (time) timedDraft(card, item);
+    if (changedDraft(item)) {
+      const message = textNode("small", "Изменения ещё не записаны");
+      message.className = "draft-warning";
+      card.append(message);
+    }
   }
 }
 function edit(item, set, index, k) {
@@ -335,14 +352,30 @@ function timedDraft(card, item) {
       "Увеличить · " + title;
     block.append(head, group);
   }
-  action(block, "✓　Записать подход", () => recordSet(item), "primary");
+  action(block, "Записать подход", () => recordSet(item), "primary");
   block.append(textNode("small", "Нажмите на время для точного ввода"));
   card.append(block);
 }
 function recordSet(item) {
   item.sets.push(item.draft);
   item.draft = item.draft.slice();
-  save();
+  if (!save()) return;
+  const notice = document.createElement("div");
+  notice.className = "set-notice between";
+  notice.setAttribute("role", "status");
+  notice.append(textNode("span", "Подход " + item.sets.length + " записан"));
+  action(
+    notice,
+    "Отменить",
+    () => {
+      if (!notice.isConnected) return;
+      item.draft = item.sets.pop();
+      save();
+    },
+    "link",
+  );
+  document.querySelector(".title").append(notice);
+  setTimeout(() => notice.remove(), 4500);
 }
 
 const sheet = document.querySelector("#sheet");
@@ -433,6 +466,7 @@ function save() {
   }
   render();
   list.scrollTop = top;
+  return true;
 }
 function textNode(tag, text) {
   const node = document.createElement(tag);
@@ -479,8 +513,8 @@ function updateTime() {
     }) +
     " · " +
     minutes(w) +
-    " мин · Подходов: " +
-    count(w);
+    " мин · Выполнено упражнений: " +
+    recordedExercises(w).length;
 }
 function navigate(index) {
   historyPanels = new WeakMap();
@@ -565,7 +599,7 @@ function addDeleteButton(row, w, item, index) {
       index === item.sets.length - 1 &&
       item.draft.every((v, k) => v === item.sets[index][k]);
     item.sets.splice(index, 1);
-    if (followsLast && timed(item.mode))
+    if (followsLast)
       item.draft = item.sets.at(-1)?.slice() || initialDraft(item);
     if (archived && !item.sets.length)
       w.items = w.items.filter((entry) => entry !== item);
@@ -585,12 +619,17 @@ function showWorkout(w, expanded = false) {
   historyPanels.set(w, details);
   details.append(
     textNode("summary", date(w.start)),
-    textNode("small", minutes(w) + " мин · Подходов: " + count(w)),
+    textNode(
+      "small",
+      minutes(w) + " мин · Упражнений: " + recordedExercises(w).length,
+    ),
   );
   for (const item of w.items) {
     const record = textNode("div", item.name);
     record.className = "record";
-    record.append(textNode("small", item.mode));
+    record.append(
+      textNode("small", item.mode + " · " + setCountLabel(item.sets.length)),
+    );
     item.sets.forEach((set, index) => {
       const row = textNode(
         "div",
@@ -864,22 +903,109 @@ function options(item) {
     );
 }
 document.querySelector("footer .plus").onclick = () => library(true);
-end.onclick = () => {
+const recordedExercises = (w) => w.items.filter((item) => item.sets.length > 0);
+function changedDraft(item) {
+  const base = item.sets.at(-1) || initialDraft(item);
+  return item.draft.some((n, k) => base[k] !== n);
+}
+function setCountLabel(n) {
+  const forms = { one: "подход", few: "подхода", many: "подходов" };
+  return n + " " + forms[new Intl.PluralRules("ru").select(n)];
+}
+function workoutSummary() {
   const w = data.active;
-  const total = count(w);
-  if (
-    !confirm(
-      total
-        ? "Завершить тренировку? В историю войдут только подтверждённые подходы (" +
-            total +
-            ")."
-        : "Закрыть тренировку без записанных подходов?",
-    )
-  )
-    return;
-  if (total) {
+  const recorded = recordedExercises(w);
+  const pending = w.items.filter(changedDraft);
+  openSheet("Завершить тренировку?");
+  const summary = document.createElement("div");
+  summary.className = "workout-summary";
+  content.append(summary);
+  const total = textNode("div", "Выполнено упражнений");
+  total.className = "between exercise-total";
+  total.append(textNode("b", recorded.length));
+  summary.append(total);
+  summary.append(
+    textNode(
+      "p",
+      w.items.length
+        ? "Нажмите на упражнение, чтобы вернуться к нему."
+        : "В тренировке пока нет упражнений.",
+    ),
+  );
+  if (pending.length) {
+    const warning = textNode(
+      "p",
+      "Есть неподтверждённые изменения. В историю попадут только записанные подходы.",
+    );
+    warning.className = "pending";
+    summary.append(warning);
+  }
+  w.items.forEach((item, index) => {
+    const row = action(
+      summary,
+      "",
+      () => {
+        sheet.close();
+        const target = list.children[index];
+        if (target) {
+          target.scrollIntoView({ block: "start" });
+          const button = target.querySelector(".tick, .timed-draft .primary");
+          button?.scrollIntoView({ block: "nearest" });
+          button?.focus({ preventScroll: true });
+        }
+      },
+      "exercise-summary",
+    );
+    const name = textNode("span", item.name);
+    if (changedDraft(item)) {
+      name.append(
+        textNode(
+          "small",
+          "Не записан подход №" +
+            (item.sets.length + 1) +
+            " · " +
+            describeSet(item.mode, item.draft) +
+            " · Трудность " +
+            item.draft[2] +
+            "/10",
+        ),
+      );
+    }
+    row.append(name, textNode("b", setCountLabel(item.sets.length)));
+  });
+  action(summary, "Вернуться к тренировке", () => sheet.close(), "primary");
+  action(
+    summary,
+    recorded.length ? "Завершить и сохранить" : "Завершить без записей",
+    () => {
+      if (!pending.length) return finishWorkout(w, recorded);
+      openSheet("Остались изменения");
+      content.append(
+        textNode(
+          "p",
+          "Изменённые подходы без подтверждения будут потеряны. Упражнений с такими изменениями — " +
+            pending.length +
+            ".",
+        ),
+      );
+      action(content, "Проверить сводку", workoutSummary, "primary");
+      action(
+        content,
+        "Завершить без черновиков",
+        () => finishWorkout(w, recorded),
+        "plus danger",
+      );
+    },
+    "plus finish",
+  );
+}
+end.onclick = workoutSummary;
+function finishWorkout(w, recorded) {
+  if (w !== data.active) return;
+  sheet.close();
+  if (recorded.length) {
     w.end = Math.max(Date.now(), w.start);
-    w.items = w.items.filter((e) => e.sets.length);
+    w.items = recorded;
     for (const item of w.items) delete item.draft;
     data.history.unshift(w);
     page = 2;
@@ -887,7 +1013,7 @@ end.onclick = () => {
   data.active = null;
   save();
   list.scrollTop = 0;
-};
+}
 function download(raw) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
@@ -897,11 +1023,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.4.0";
-const releaseDate = "23 декабря 2026 г.";
+const appVersion = "1.4.1";
+const releaseDate = "24 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "Нажмите «Записать» после подхода. Галочка перед номером подтверждает запись. Перед завершением проверьте число выполненных упражнений и подходы по каждому.",
+  ],
+  [
+    "Forma 1.4.0",
     "В карточке упражнения выберите тип выполнения. Для планки и канатов укажите «Время». Меняйте его на 5 секунд или нажмите на цифры. В статистике доступны среднее, максимум и сумма за тренировку.",
   ],
   [
@@ -1222,6 +1352,7 @@ function backup() {
   );
 }
 function render() {
+  document.querySelector(".set-notice")?.remove();
   closeStats?.();
   document.querySelector(".title").hidden = false;
   const training = page === 0 && data.active;
