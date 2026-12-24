@@ -1,0 +1,143 @@
+.edit-workout {
+  margin: 12px 0 4px;
+}
+#workout-editor {
+  background: var(--page);
+  padding: 0;
+  width: min(100%, 460px);
+  height: 100dvh;
+  margin: auto;
+  border-radius: 0;
+}
+#workout-editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+.editor-top {
+  padding: 12px 16px 0;
+}
+.editor-top h2 {
+  margin: 0;
+  font-size: 23px;
+}
+#editor-status {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0 16px 12px;
+}
+#workout-editor .scroller {
+  overscroll-behavior: contain;
+}
+.edit-meta {
+  font-weight: 500;
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 15px;
+  text-align: left;
+}
+.edit-meta > .between:first-child {
+  margin-bottom: 14px;
+  font-size: 17px;
+}
+.edit-meta > .between:first-child span {
+  font-size: 13px;
+}
+.edit-meta small {
+  display: block;
+  color: inherit;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.edit-meta b {
+  font-size: 18px;
+}
+#workout-editor p {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.edit-row small {
+  color: var(--accent);
+  font-weight: bold;
+}
+.edit-row button:not(.delete-set) {
+  background: var(--light);
+  color: var(--ink);
+  font-size: 17px;
+  min-height: 44px;
+}
+.edit-row.added button:not(.delete-set),
+.edit-row button.modified:not(.delete-set) {
+  background: var(--soft);
+  color: var(--accent);
+}
+#workout-editor .plus {
+  margin-top: 8px;
+}
+.editor-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+#workout-editor .editor-tools button {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  min-height: 50px;
+}
+.edit-date label {
+  min-width: 0;
+  flex: 1;
+}
+#content .edit-date input {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  appearance: none;
+  font-size: 17px;
+  padding: 12px 5px;
+  text-align: center;
+}
+.edit-count {
+  padding: 4px 0;
+}
+.edit-count b {
+  color: var(--accent);
+}
+.edit-breakdown {
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.edit-breakdown h3 {
+  margin: 12px 0 6px;
+  font-size: 16px;
+}
+.edit-breakdown p {
+  font-size: 14px;
+  margin: 6px 0 12px;
+}
+@media (min-width: 650px) {
+  #workout-editor {
+    height: min(940px, 96dvh);
+    border-radius: 26px;
+  }
+}
+@media (max-width: 375px) {
+  .edit-meta {
+    padding: 12px;
+  }
+  .edit-meta b {
+    font-size: 15px;
+  }
+  .edit-meta small {
+    font-size: 11px;
+  }
+  .editor-top h2 {
+    font-size: 20px;
+  }
+  .edit-meta > .between:first-child span {
+    font-size: 12px;
+  }
+}

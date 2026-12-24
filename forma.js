@@ -143,8 +143,8 @@ function workout() {
     }
   }
 }
-function edit(item, set, index, k) {
-  if (k === 1 && timed(item.mode)) return editDuration(item, set, index);
+function edit(item, set, index, k, apply = save) {
+  if (k === 1 && timed(item.mode)) return editDuration(item, set, index, apply);
   const min = k === 0 ? 0 : 1;
   const max = k === 2 ? 10 : Infinity;
   const valid = () =>
@@ -161,7 +161,7 @@ function edit(item, set, index, k) {
   panel.querySelector("#caption").textContent = labels[k];
   panel.querySelector("#context").textContent =
     item.name + " · Подход " + (index + 1);
-  const previous = previousPerformance(item)?.sets[index];
+  const previous = item.draft && previousPerformance(item)?.sets[index];
   if (previous)
     panel.querySelector("#context").textContent +=
       " · В прошлый раз " + format(previous[k]) + [" кг", "", "/10"][k];
@@ -203,11 +203,15 @@ function edit(item, set, index, k) {
       field.reportValidity();
       return;
     }
-    if (index === item.sets.length - 1 && item.draft[k] === set[k])
+    if (
+      item.draft &&
+      index === item.sets.length - 1 &&
+      item.draft[k] === set[k]
+    )
       item.draft[k] = read();
     set[k] = read();
     panel.close();
-    save();
+    apply();
   };
   panel.showModal();
 }
@@ -270,7 +274,7 @@ function initialDraft(exercise) {
   );
 }
 const maxDuration = 999 * 60 + 59;
-function editDuration(item, set, index) {
+function editDuration(item, set, index, apply) {
   openSheet("Время подхода");
   const form = document.createElement("form");
   form.className = "time-form";
@@ -306,11 +310,15 @@ function editDuration(item, set, index) {
         "Укажите время больше нуля. Секунды от 0 до 59.";
       return;
     }
-    if (index === item.sets.length - 1 && item.draft[1] === set[1])
+    if (
+      item.draft &&
+      index === item.sets.length - 1 &&
+      item.draft[1] === set[1]
+    )
       item.draft[1] = n;
     set[1] = n;
     sheet.close();
-    save();
+    apply();
   };
   content.append(textNode("p", item.name + " · Подход " + (index + 1)), form);
 }
@@ -447,21 +455,22 @@ function validBackup(state) {
     )
   );
 }
-function save() {
+function save(candidate = data) {
   const top = list.scrollTop;
   try {
     if (localStorage.getItem(key) !== snapshot)
       throw Error("Данные изменились в другой вкладке.");
-    const next = JSON.stringify(data);
+    const next = JSON.stringify(candidate);
     localStorage.setItem(key, next);
     snapshot = next;
+    data = candidate;
   } catch (error) {
     alert(
       "Изменение не сохранено. " +
         error.message +
         " Проверьте доступ к памяти телефона.",
     );
-    location.reload();
+    if (candidate === data) location.reload();
     return;
   }
   render();
@@ -608,6 +617,9 @@ function addDeleteButton(row, w, item, index) {
   }
   const button = action(row, "", remove, "delete-set");
   button.ariaLabel = label;
+  decorateDelete(button);
+}
+function decorateDelete(button) {
   button.title = "Удалить подход";
   button.innerHTML =
     '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
@@ -623,6 +635,14 @@ function showWorkout(w, expanded = false) {
       "small",
       minutes(w) + " мин · Упражнений: " + recordedExercises(w).length,
     ),
+  );
+  if (Number.isFinite(w.editedAt))
+    details.append(textNode("small", "Изменено · " + date(w.editedAt)));
+  action(
+    details,
+    "Изменить тренировку",
+    () => editWorkout(w),
+    "plus edit-workout",
   );
   for (const item of w.items) {
     const record = textNode("div", item.name);
@@ -1023,11 +1043,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.4.1";
+const appVersion = "1.5.0";
 const releaseDate = "24 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "На главной или в «Статистике» раскройте занятие и нажмите «Изменить тренировку». Исправьте время, упражнения и подходы. «Сохранить» откроет подробную сводку перед подтверждением.",
+  ],
+  [
+    "Forma 1.4.1",
     "Нажмите «Записать» после подхода. Галочка перед номером подтверждает запись. Перед завершением проверьте число выполненных упражнений и подходы по каждому.",
   ],
   [

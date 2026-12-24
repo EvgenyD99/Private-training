@@ -330,7 +330,7 @@ button {
   font-weight: 400;
   margin-top: 4px;
 }
-.row:not(.done) button:not(.tick) {
+.row:not(.done):not(.edit-row) button:not(.tick) {
   background: var(--soft);
   font-size: 19px;
   border-radius: 12px;
