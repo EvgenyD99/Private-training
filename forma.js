@@ -573,6 +573,7 @@ function home() {
     textNode("p", "Добавляйте упражнения по ходу занятия."),
   );
   action(hero, "＋ Начать тренировку", () => start(), "primary");
+  installation.hint();
   const last = data.history[0];
   if (last) {
     list.append(textNode("h2", "Последняя тренировка"));
@@ -1043,11 +1044,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.5.0";
+const appVersion = "1.5.1";
 const releaseDate = "24 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "В «Профиле» появились инструкции для Android и iPhone и кнопка «Поделиться Forma». Ссылка открывает приложение без ваших личных записей.",
+  ],
+  [
+    "Forma 1.5.0",
     "На главной или в «Статистике» раскройте занятие и нажмите «Изменить тренировку». Исправьте время, упражнения и подходы. «Сохранить» откроет подробную сводку перед подтверждением.",
   ],
   [
@@ -1412,6 +1417,7 @@ function render() {
   [home, () => library(), () => statisticsPage(), backup, profile.render][
     page
   ]();
+  if (page === 4) installation.profileLinks();
 }
 let offlineStatus = "Для работы без сети откройте сайт через HTTPS.";
 async function prepareOffline() {

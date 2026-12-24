@@ -990,3 +990,76 @@ dialog {
     font-size: 12px;
   }
 }
+
+.install-hint img {
+  float: right;
+  margin-left: 10px;
+  border-radius: 12px;
+}
+.install-hint .line {
+  clear: both;
+  margin-top: 12px;
+}
+.install-links {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 2px 14px;
+  border-radius: 18px;
+  margin-bottom: 16px;
+}
+.install-links button.link {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  border-radius: 0;
+  min-height: 50px;
+  font-size: 15px;
+}
+.install-links button + button {
+  border-top: 1px solid var(--line);
+}
+.install-tabs {
+  display: flex;
+  gap: 6px;
+}
+.install-tabs [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.install-steps {
+  padding: 0;
+  margin: 8px 0;
+}
+.install-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  line-height: 1.4;
+}
+.install-steps li + li {
+  border-top: 1px solid var(--line);
+}
+.install-steps svg {
+  background: var(--soft);
+  color: var(--accent);
+  width: 50px;
+  height: 50px;
+  padding: 10px;
+  border-radius: 15px;
+}
+.install-steps span {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.install-note {
+  padding: 14px;
+  background: var(--light);
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--ink);
+}
