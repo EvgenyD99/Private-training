@@ -29,12 +29,13 @@ function upgradeDiary(state) {
     for (const item of state.active?.items || [])
       item.draft = freshSet(item.draft);
   }
+  state.version = 3;
   return state;
 }
 function validEffort(set, version) {
   if (set.length === 3)
     return Number.isInteger(set[2]) && set[2] >= 1 && set[2] <= 10;
-  if (version !== 2 || set.length !== 4) return false;
+  if (![2, 3].includes(version) || set.length !== 4) return false;
   const [, , value, scale] = set;
   return (
     (value === null && scale === null) ||
@@ -327,7 +328,7 @@ function workout() {
   const items = data.active.items;
   list.replaceChildren();
   updateTime();
-  if (!items.length) emptyWorkout();
+  if (!items.length && !data.active.cardio?.length) emptyWorkout();
   for (const item of items) {
     const card = document.createElement("section");
     card.className = "card";
@@ -447,6 +448,7 @@ function workout() {
       card.append(message);
     }
   }
+  cardio.render(list, data.active, () => save());
 }
 function edit(item, set, index, k, apply = save) {
   if (k === 2) return editEffort(item, set, index, apply);
@@ -724,6 +726,10 @@ function validBackup(state) {
   const validWorkout = (w) =>
     Number.isSafeInteger(w.start) &&
     Number.isFinite(new Date(w.start).getTime()) &&
+    (w.cardio === undefined ||
+      (state.version === 3 &&
+        Array.isArray(w.cardio) &&
+        w.cardio.every(cardio.valid))) &&
     Array.isArray(w.items) &&
     new Set(w.items.map((e) => e.id)).size === w.items.length &&
     w.items.every(
@@ -734,7 +740,7 @@ function validBackup(state) {
     );
   return (
     (state.version === 1 ||
-      (state.version === 2 &&
+      ([2, 3].includes(state.version) &&
         typeof state.effortMode === "string" &&
         Object.hasOwn(effortModes, state.effortMode))) &&
     (state.profile === undefined || profile.valid(state.profile)) &&
@@ -762,12 +768,12 @@ function validBackup(state) {
       (w) =>
         validWorkout(w) &&
         Number.isSafeInteger(w.end) &&
-        w.end >= w.start &&
+        w.end - w.start >= cardio.total(w) * 1000 &&
         Number.isFinite(new Date(w.end).getTime()),
     )
   );
 }
-function save(candidate = data) {
+function save(candidate = data, reason = "edit") {
   const top = list.scrollTop;
   try {
     if (localStorage.getItem(key) !== snapshot)
@@ -785,6 +791,7 @@ function save(candidate = data) {
     if (candidate === data) location.reload();
     return;
   }
+  backups.track(reason);
   render();
   list.scrollTop = top;
   return true;
@@ -835,7 +842,8 @@ function updateTime() {
     " · " +
     minutes(w) +
     " мин · Выполнено упражнений: " +
-    recordedExercises(w).length;
+    recordedExercises(w).length +
+    (w.cardio?.length ? " · Кардио: " + w.cardio.length : "");
 }
 function navigate(index) {
   historyPanels = new WeakMap();
@@ -885,6 +893,7 @@ function home() {
     textNode("p", "Добавляйте упражнения по ходу занятия."),
   );
   action(hero, "＋ Начать тренировку", () => start(), "primary");
+  action(hero, "＋ Кардио", () => cardio.open(), "plus cardio-add");
   installation.hint();
   const last = data.history[0];
   if (last) {
@@ -904,7 +913,7 @@ function addDeleteButton(row, w, item, index) {
   const label = `Удалить подход №${index + 1} · ${item.name}`;
   function remove() {
     const archived = w !== data.active;
-    const last = archived && count(w) === 1;
+    const last = archived && count(w) === 1 && !w.cardio?.length;
     const set = item.sets[index];
     const message = [
       label + "?",
@@ -943,10 +952,18 @@ function showWorkout(w, expanded = false) {
   details.open = historyPanels.get(w)?.open ?? expanded;
   historyPanels.set(w, details);
   details.append(
-    textNode("summary", date(w.start)),
+    textNode(
+      "summary",
+      date(w.start) +
+        (w.cardio?.length
+          ? " · " + w.cardio.map((c) => c.type).join(", ")
+          : ""),
+    ),
     textNode(
       "small",
-      minutes(w) + " мин · Упражнений: " + recordedExercises(w).length,
+      w.cardio?.length && !w.items.length
+        ? "Кардио"
+        : minutes(w) + " мин · Упражнений: " + recordedExercises(w).length,
     ),
   );
   if (Number.isFinite(w.editedAt))
@@ -974,7 +991,8 @@ function showWorkout(w, expanded = false) {
     });
     details.append(record);
   }
-  if (!data.active) {
+  cardio.render(details, w);
+  if (!data.active && w.items.length) {
     action(details, "Повторить тренировку", () =>
       start(
         w.items
@@ -1260,13 +1278,16 @@ function workoutSummary() {
   const total = textNode("div", "Выполнено упражнений");
   total.className = "between exercise-total";
   total.append(textNode("b", recorded.length));
-  summary.append(total);
+  if (recorded.length || !w.cardio?.length) summary.append(total);
+  cardio.render(summary, w);
   summary.append(
     textNode(
       "p",
       w.items.length
         ? "Нажмите на упражнение, чтобы вернуться к нему."
-        : "В тренировке пока нет упражнений.",
+        : w.cardio?.length
+          ? ""
+          : "В тренировке пока нет упражнений.",
     ),
   );
   if (pending.length) {
@@ -1314,7 +1335,9 @@ function workoutSummary() {
   action(summary, "Вернуться к тренировке", () => sheet.close(), "primary");
   action(
     summary,
-    recorded.length ? "Завершить и сохранить" : "Завершить без записей",
+    recorded.length || w.cardio?.length
+      ? "Завершить и сохранить"
+      : "Завершить без записей",
     () => {
       if (!pending.length) return finishWorkout(w, recorded);
       openSheet("Остались изменения");
@@ -1341,15 +1364,18 @@ end.onclick = workoutSummary;
 function finishWorkout(w, recorded) {
   if (w !== data.active) return;
   sheet.close();
-  if (recorded.length) {
+  const completed = recorded.length || w.cardio?.length;
+  if (completed) {
     w.end = Math.max(Date.now(), w.start);
+    w.start = Math.min(w.start, w.end - cardio.total(w) * 1000);
     w.items = recorded;
     for (const item of w.items) delete item.draft;
     data.history.unshift(w);
     page = 2;
   }
   data.active = null;
-  save();
+  if (save(data, completed ? "finished" : "edit") && completed)
+    backups.remind();
   list.scrollTop = 0;
 }
 function download(raw) {
@@ -1357,15 +1383,20 @@ function download(raw) {
   link.href = URL.createObjectURL(
     new Blob([raw], { type: "application/json" }),
   );
-  link.download = "Forma-" + new Date().toISOString().slice(0, 10) + ".json";
+  link.download =
+    "Forma-" + new Date().toISOString().replaceAll(":", "-") + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.5.2-r1";
+const appVersion = "1.5.3";
 const releaseDate = "29 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "Кардио отдельно или вместе с упражнениями. В разделе «Данные» доступны напоминания о копии и проверка файла перед восстановлением.",
+  ],
+  [
+    "Forma 1.5.2-r1",
     "Профиль → Настройки тренировок → Оценка трудности. Выберите простой режим, шкалу 1–10 или отключите поле. Оценку можно пропустить. Повторное нажатие на значок снимает выбор. Старые оценки сохранены.",
   ],
   [
@@ -1628,70 +1659,7 @@ function appearance() {
 }
 
 function backup() {
-  const box = card();
-  box.append(
-    textNode("h3", "Резервная копия"),
-    textNode(
-      "p",
-      "Записи хранятся в этом браузере. Скачайте профиль, замеры, библиотеку, историю и текущую тренировку перед очисткой данных или сменой телефона.",
-    ),
-  );
-  action(
-    box,
-    "Скачать копию JSON",
-    () =>
-      download(
-        JSON.stringify(
-          {
-            ...data,
-            setFields: ["weightKg", "repetitions", "effort", "scale"],
-            timedSetFields: ["weightKg", "durationSeconds", "effort", "scale"],
-            effortGuide:
-              "3 fields: legacy 1-10, confirmation unknown. 4 fields: explicit value and scale (5 or 10), null/null if skipped. Average separately.",
-            timedModes: [types[2], ...modes.map((m) => timedPrefix + m)],
-          },
-          null,
-          2,
-        ),
-      ),
-    "primary",
-  );
-  const file = document.createElement("input");
-  file.type = "file";
-  file.accept = ".json,application/json";
-  file.hidden = true;
-  box.append(file);
-  action(box, "Восстановить из файла", () => file.click());
-  file.onchange = async () => {
-    const selected = file.files[0];
-    if (!selected) return;
-    file.value = "";
-    let restored;
-    try {
-      restored = JSON.parse(await selected.text());
-      if (!validBackup(restored)) throw Error();
-    } catch {
-      return alert("Не удалось прочитать копию Forma. Проверьте файл.");
-    }
-    if (
-      !confirm(
-        "Заменить все текущие данные копией? Тренировок в файле: " +
-          restored.history.length +
-          ". Упражнений: " +
-          restored.library.length +
-          ". Дней с замерами: " +
-          (restored.profile?.rows.length ?? 0) +
-          (data.profile && !restored.profile
-            ? ". В копии нет профиля, текущий профиль и замеры будут удалены"
-            : "") +
-          ".",
-      )
-    )
-      return;
-    data = upgradeDiary(restored);
-    page = 0;
-    save();
-  };
+  backups.render();
   about();
   const status = card();
   status.append(
@@ -1710,7 +1678,7 @@ function render() {
   const training = page === 0 && data.active;
   end.hidden = !training;
   document.querySelector("footer").hidden =
-    !training || !data.active.items.length;
+    !training || (!data.active.items.length && !data.active.cardio?.length);
   document.querySelector("h1").textContent = training
     ? "Тренировка"
     : pages[page];
@@ -1773,7 +1741,7 @@ function init() {
     data =
       snapshot === null
         ? {
-            version: 2,
+            version: 3,
             effortMode: "simple",
             library: initial.map(([name, group, mode = "Рабочий вес"], i) => ({
               id: "base-" + i,

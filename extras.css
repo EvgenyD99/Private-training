@@ -1,0 +1,129 @@
+.aerobic,
+.backup-panel {
+  display: grid;
+  gap: 14px;
+}
+.aerobic label,
+.backup-panel label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.aerobic input,
+.aerobic textarea,
+.backup-panel select {
+  width: 100%;
+  min-width: 0;
+  background: var(--light);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  padding: 11px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.wheels,
+.sports {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.sports button,
+.time-wheel,
+.pace,
+.aero-block {
+  background: var(--light);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.sports button {
+  padding: 12px 0;
+}
+.sports [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.time-wheel {
+  height: 120px;
+  padding: 40px 0;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  cursor: pointer;
+  background: linear-gradient(
+    var(--surface) 33.33%,
+    var(--soft) 33.33% 66.66%,
+    var(--surface) 66.66%
+  );
+  font-variant-numeric: tabular-nums;
+}
+.time-wheel::-webkit-scrollbar {
+  display: none;
+}
+.time-wheel div {
+  scroll-snap-align: center;
+  height: 40px;
+  line-height: 40px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.pace,
+.aero-block {
+  padding: 13px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.aero-block {
+  margin: 12px 0;
+  border: 1px solid var(--edge);
+}
+.aero-block small {
+  display: block;
+  margin-top: 6px;
+}
+.aero-block p {
+  white-space: pre-wrap;
+}
+.cardio-add {
+  margin-top: 12px;
+}
+.backup-panel .consent {
+  display: flex;
+  align-items: center;
+}
+.consent input[type="checkbox"] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+.backup-panel p,
+.backup-panel h3 {
+  margin: 0;
+}
+.backup-panel button:disabled {
+  opacity: 0.45;
+}
+.aerobic [role="alert"]:empty {
+  display: none;
+}
+.aerobic {
+  gap: 10px;
+}
+#content .aerobic input,
+.aerobic textarea {
+  margin: 0;
+  padding: 10px;
+}
+#content .aerobic label {
+  margin: 0;
+}
+#content .aerobic button {
+  margin: 0;
+}
+#content .consent input {
+  width: 24px;
+  margin: 0;
+}

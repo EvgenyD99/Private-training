@@ -151,6 +151,10 @@ function editWorkout(original) {
         note.textContent += ". Тренировка не может закончиться в будущем.";
         return;
       }
+      if (end - start < cardio.total(draft) * 1000) {
+        note.textContent = "Длительность меньше записанного кардио.";
+        return;
+      }
       return { start, end };
     }
     form.oninput = read;
@@ -231,7 +235,7 @@ function editWorkout(original) {
     filter();
   }
   function removeItem(item) {
-    if (draft.items.length === 1) {
+    if (draft.items.length === 1 && !draft.cardio?.length) {
       openSheet("Последнее упражнение");
       content.append(
         textNode(
@@ -351,7 +355,7 @@ function editWorkout(original) {
     body.replaceChildren();
     submit.disabled =
       !dirty() ||
-      !draft.items.length ||
+      (!draft.items.length && !draft.cardio?.length) ||
       draft.items.some((x) => !x.sets.length);
     editor.querySelector("#editor-status").textContent = dirty()
       ? "Есть несохранённые изменения"
@@ -369,12 +373,18 @@ function editWorkout(original) {
       cell.append(textNode("small", text), textNode("b", value));
       meta.lastElementChild.append(cell);
     }
-    body.append(textNode("p", "Нажмите на число, чтобы исправить подход."));
+    if (draft.items.length)
+      body.append(textNode("p", "Нажмите на число, чтобы исправить подход."));
     let target;
     for (const item of draft.items) {
       const box = renderItem(item);
       if (item === focus) target = box;
     }
+    cardio.render(body, draft, () => {
+      const limit = draft.end - cardio.total(draft) * 1000;
+      draft.start = draft.items.length ? Math.min(limit, draft.start) : limit;
+      draw();
+    });
     action(
       body,
       "Удалить тренировку",
@@ -416,6 +426,10 @@ function editWorkout(original) {
       if (a !== b) times.push(label + " · " + a + " → " + b);
     }
     note("Дата и время", times);
+    if (JSON.stringify(original.cardio) !== JSON.stringify(draft.cardio))
+      note("Кардио", [
+        cardio.describe(original) + " → " + cardio.describe(draft),
+      ]);
     const common = (a, b) =>
       a.items.filter((x) => find(b, x.id)).map((x) => x.id);
     if (
