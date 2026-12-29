@@ -10,6 +10,7 @@
   font-weight: 600;
 }
 .aerobic input,
+.aerobic select,
 .aerobic textarea,
 .backup-panel select {
   width: 100%;
@@ -22,14 +23,12 @@
   font: inherit;
   font-size: 16px;
 }
-.wheels,
-.sports {
+.wheels {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   text-align: center;
 }
-.sports button,
 .time-wheel,
 .pace,
 .aero-block {
@@ -37,12 +36,33 @@
   border-radius: 14px;
   color: var(--ink);
 }
-.sports button {
-  padding: 12px 0;
+.aerobic select {
+  margin: 0;
 }
-.sports [aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
+.duration-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.duration-heading button.link {
+  width: auto;
+  padding: 6px 0;
+  font-size: 14px;
+  min-height: 36px;
+}
+#content .wheels input[hidden] {
+  display: none;
+}
+#content .wheels input {
+  text-align: center;
+  font-size: 21px;
+  font-weight: 700;
+  min-width: 0;
+}
+.wheels > div {
+  min-width: 0;
 }
 .time-wheel {
   height: 120px;

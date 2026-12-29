@@ -892,7 +892,7 @@ function home() {
     textNode("h2", "Новая тренировка"),
     textNode("p", "Добавляйте упражнения по ходу занятия."),
   );
-  action(hero, "＋ Начать тренировку", () => start(), "primary");
+  action(hero, "＋ Силовая тренировка", () => start(), "primary");
   action(hero, "＋ Кардио", () => cardio.open(), "plus cardio-add");
   installation.hint();
   const last = data.history[0];
@@ -1388,11 +1388,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.5.3";
+const appVersion = "1.5.3-r1";
 const releaseDate = "29 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "На главной — «Силовая тренировка» и «Кардио». Вид кардио выбирается из списка. Время можно прокручивать по кругу или вводить вручную.",
+  ],
+  [
+    "Forma 1.5.3",
     "Кардио отдельно или вместе с упражнениями. В разделе «Данные» доступны напоминания о копии и проверка файла перед восстановлением.",
   ],
   [

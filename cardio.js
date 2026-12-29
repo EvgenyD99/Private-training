@@ -44,58 +44,81 @@ const cardio = (() => {
     el.setAttribute("aria-valuemax", max);
     col.append(el);
     parent.append(col);
-    for (let i = 0; i <= max; i++) {
-      const opt = textNode("div", two(i));
+    // Keep full cycles on both sides so a single swipe crosses zero.
+    const size = max + 1;
+    const center = 2 * size;
+    for (let i = 0; i < 5 * size; i++) {
+      const opt = textNode("div", two(i % size));
       opt.onclick = () => select(i);
       el.append(opt);
     }
     const height = el.firstChild.offsetHeight;
-    const read = () =>
-      Math.min(max, Math.max(0, Math.round(el.scrollTop / height)));
+    const index = () => Math.round(el.scrollTop / height);
+    const read = () => ((index() % size) + size) % size;
     function sync() {
+      if (el.hidden) return;
       el.setAttribute("aria-valuenow", read());
       update();
     }
     function select(n) {
-      el.scrollTop = n * height;
+      el.scrollTop = (center + (n % size)) * height;
       sync();
     }
-    el.scrollTop = initial * height;
+    el.scrollTop = (center + initial) * height;
     el.setAttribute("aria-valuenow", initial);
-    el.onscroll = sync;
+    let timer;
+    el.onscroll = () => {
+      sync();
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!el.hidden && (index() < center || index() >= center + size))
+          select(read());
+      }, 180);
+    };
     el.onkeydown = (e) => {
-      const shift = { ArrowDown: 1, ArrowUp: -1, Home: -max, End: max }[e.key];
-      if (shift !== undefined) {
+      const target = {
+        ArrowDown: read() + 1,
+        ArrowUp: read() - 1,
+        Home: 0,
+        End: max,
+      }[e.key];
+      if (target !== undefined) {
         e.preventDefault();
-        select(read() + shift);
+        select(target);
       }
     };
-    return read;
+    const field = document.createElement("input");
+    field.hidden = true;
+    field.inputMode = "numeric";
+    field.maxLength = 2;
+    field.setAttribute("aria-label", title);
+    field.onfocus = () => field.select();
+    col.append(field);
+    function value() {
+      if (field.hidden) return read();
+      return /^\d{0,2}$/.test(field.value) && +field.value <= max
+        ? +field.value
+        : NaN;
+    }
+    function setManual(manual) {
+      const n = value();
+      field.hidden = !manual;
+      el.hidden = manual;
+      if (manual) field.value = two(n);
+      else select(n);
+    }
+    return { value, setManual };
   }
   function open(w = null, after = null, old = null) {
     openSheet("Кардио");
     const form = document.createElement("form");
     form.className = "aerobic";
     form.innerHTML =
-      '<div class="sports"></div><label>Дистанция, км<input name="km" inputmode="decimal" placeholder="5,00" maxlength="9"></label><b>Длительность тренировки</b><div class="wheels"></div><div class="pace"></div><label>Средний пульс, уд/мин<input name="pulse" inputmode="numeric" placeholder="Необязательно" maxlength="3"></label><label>Комментарий<textarea name="note" rows="2" placeholder="Необязательно" maxlength="1000"></textarea></label><small role="alert"></small><button class="primary">Записать</button>';
+      '<label>Вид кардио<select name="sport"></select></label><label>Дистанция, км<input name="km" inputmode="decimal" placeholder="5,00" maxlength="9"></label><div class="duration-heading"><b>Длительность тренировки</b><button type="button" class="link">Ввести вручную</button></div><div class="wheels"></div><div class="pace"></div><label>Средний пульс, уд/мин<input name="pulse" inputmode="numeric" placeholder="Необязательно" maxlength="3"></label><label>Комментарий<textarea name="note" rows="2" placeholder="Необязательно" maxlength="1000"></textarea></label><small role="alert"></small><button class="primary">Записать</button>';
     content.append(form);
-    let type = old?.type || sports[0];
-    const tabs = form.firstChild;
-    for (const sport of sports) {
-      const btn = action(
-        tabs,
-        sport,
-        () => {
-          type = sport;
-          for (const b of tabs.children)
-            b.setAttribute("aria-pressed", b === btn);
-        },
-        "",
-      );
-      btn.type = "button";
-      btn.setAttribute("aria-pressed", sport === type);
-    }
-    const { km, pulse, note } = form.elements;
+    const { sport, km, pulse, note } = form.elements;
+    for (const name of sports) sport.add(new Option(name, name));
+    sport.value = old?.type || sports[0];
     km.value = old?.km ?? "";
     pulse.value = old?.pulse ?? "";
     note.value = old?.note ?? "";
@@ -106,11 +129,11 @@ const cardio = (() => {
     function read() {
       const distance = km.value.trim();
       return {
-        type,
+        type: sport.value,
         km: /^\d*([.,]\d{1,3})?$/.test(distance)
           ? Number(distance.replace(",", "."))
           : NaN,
-        seconds: wheels.reduce((v, get) => 60 * v + get(), 0),
+        seconds: wheels.reduce((v, part) => 60 * v + part.value(), 0),
         pulse:
           pulse.value === ""
             ? null
@@ -121,17 +144,32 @@ const cardio = (() => {
       };
     }
     const error = form.querySelector("[role=alert]");
+    const toggle = form.querySelector(".duration-heading button");
+    let manual = false;
+    function checkTime() {
+      if (Number.isFinite(read().seconds)) return true;
+      error.textContent = "Часы от 00 до 23, минуты и секунды от 00 до 59.";
+      return false;
+    }
+    toggle.onclick = () => {
+      if (!checkTime()) return;
+      manual = !manual;
+      wheels.forEach((part) => part.setManual(manual));
+      toggle.textContent = manual ? "Прокрутка" : "Ввести вручную";
+      update();
+    };
     function update() {
       const c = read();
       error.textContent = "";
       form.querySelector(".pace").textContent = valid({ ...c, pulse: null })
         ? metrics(c)
-        : "Введите дистанцию и прокрутите время";
+        : "Укажите дистанцию и длительность";
     }
     form.oninput = update;
     update();
     form.onsubmit = (e) => {
       e.preventDefault();
+      if (!checkTime()) return;
       const c = read();
       if (!valid(c)) {
         error.textContent = !valid({ ...c, seconds: 1, pulse: null })
