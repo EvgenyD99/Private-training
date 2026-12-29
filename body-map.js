@@ -387,14 +387,14 @@ function bodyMap() {
               "</small>" +
               row.sets
                 .map(
-                  ([w, n, d], j) =>
+                  (set, j) =>
                     '<p class="between"><small>№ ' +
                     (j + 1) +
                     "</small><b>" +
-                    describeSet(row.unit, [w, n]) +
-                    "</b><small>Трудность " +
-                    d +
-                    "/10</small></p>",
+                    describeSet(row.unit, set) +
+                    "</b><small>" +
+                    effortText(set) +
+                    "</small></p>",
                 )
                 .join("") +
               "</div>",

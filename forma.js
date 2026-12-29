@@ -1,3 +1,258 @@
+// Three fields identify legacy sets. Only explicit choices carry a scale.
+const effortNames = [
+  "Очень легко",
+  "Легко",
+  "С усилием",
+  "Тяжело",
+  "На пределе",
+];
+const effortModes = {
+  simple: "Простой",
+  detailed: "Подробный",
+  off: "Отключено",
+};
+const effortScale = (set) => (set.length === 3 ? 10 : set[3]);
+const effortNumber = (set) =>
+  set[2] == null ? "—" : set[2] + "/" + effortScale(set);
+const effortText = (set) =>
+  set[2] == null
+    ? "Без оценки"
+    : effortScale(set) === 5
+      ? effortNames[set[2] - 1] + " · " + effortNumber(set)
+      : "Трудность " + effortNumber(set);
+const freshSet = ([kg, amount]) => [kg, amount, null, null];
+function upgradeDiary(state) {
+  if (state.version === 1) {
+    state.version = 2;
+    state.effortMode = "detailed";
+    // Old drafts always had a suggestion, even if never touched.
+    for (const item of state.active?.items || [])
+      item.draft = freshSet(item.draft);
+  }
+  return state;
+}
+function validEffort(set, version) {
+  if (set.length === 3)
+    return Number.isInteger(set[2]) && set[2] >= 1 && set[2] <= 10;
+  if (version !== 2 || set.length !== 4) return false;
+  const [, , value, scale] = set;
+  return (
+    (value === null && scale === null) ||
+    ([5, 10].includes(scale) &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= scale)
+  );
+}
+function effortSettings() {
+  openSheet("Настройки тренировок");
+  content.append(textNode("h3", "Оценка трудности"));
+  const descriptions = [
+    "Пять лиц · одно касание",
+    "Шкала от 1 до 10",
+    "Скрыть при записи",
+  ];
+  Object.keys(effortModes).forEach((mode, i) => {
+    const current = mode === data.effortMode;
+    const b = action(
+      content,
+      (current ? "✓ " : "") + effortModes[mode] + " · " + descriptions[i],
+      () => {
+        if (!current) {
+          const items = data.active?.items || [];
+          if (
+            items.some((x) => x.draft[2] != null) &&
+            !confirm(
+              "Снять оценки в незаписанных подходах? Вес, повторы и время сохранятся.",
+            )
+          )
+            return;
+          for (const item of items) item.draft = freshSet(item.draft);
+          data.effortMode = mode;
+          save();
+        }
+        sheet.close();
+      },
+      current ? "primary" : "plus",
+    );
+    b.setAttribute("aria-pressed", current);
+  });
+  content.append(
+    textNode(
+      "p",
+      "Записанные оценки остаются в истории. Любой подход можно записать без оценки.",
+    ),
+  );
+}
+function faceIcon(i) {
+  const bg = ["#b6f1dc", "#daf2aa", "#ffe598", "#ffc098", "#ffa7ad"][i];
+  const ink = ["#11614c", "#426413", "#77500c", "#933910", "#91263b"][i];
+  const eyes = [
+    "M7 13q3 3 6 0m6 0q3 3 6 0",
+    "M10 12v2m12-2v2",
+    "M10 12v2m12-2v2",
+    "M7 10l6 4-6 2m18-6-6 4 6 2",
+    "M7 9l5 3m8 0 5-3M8 16q2-3 5 0m6 0q2-3 5 0",
+  ][i];
+  const mouth = [
+    "M10 19q6 8 12 0",
+    "M11 20q5 4 10 0",
+    "M12 21h8",
+    "M11 23q5-6 10 0",
+    "M13 24c0-6 6-6 6 0Z",
+  ][i];
+  return (
+    '<svg aria-hidden="true" viewBox="-3 -3 38 38"><circle cx="16" cy="16" r="19" fill="' +
+    bg +
+    '"/><path fill="none" stroke="' +
+    ink +
+    '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="' +
+    eyes +
+    " " +
+    mouth +
+    '"/></svg>'
+  );
+}
+function effortOptions(parent, scale, selected, pick) {
+  const grid = textNode("div", "");
+  grid.className = scale === 5 ? "effort-faces" : "effort-numbers";
+  parent.append(grid);
+  const hints = [
+    "Почти без усилий",
+    "Почти без усилий",
+    "Очень легко",
+    "Очень легко",
+    "Легко",
+    "Умеренно",
+    "Ощутимо тяжело",
+    "Тяжело",
+    "Очень тяжело",
+    "На пределе",
+  ];
+  for (let i = 0; i < scale; i++) {
+    const button = action(grid, "", () => pick(i + 1), "effort-choice");
+    if (scale === 5) button.innerHTML = faceIcon(i);
+    button.append(
+      textNode("span", scale === 5 ? effortNames[i] : i + 1 + " · " + hints[i]),
+    );
+    button.setAttribute("aria-pressed", selected === i + 1);
+  }
+}
+function editEffort(item, set, index, apply) {
+  openSheet("Трудность · подход " + (index + 1));
+  content.append(textNode("p", item.name + " · " + effortText(set)));
+  let scale = effortScale(set) || (data.effortMode === "simple" ? 5 : 10);
+  const holder = textNode("div", "");
+  content.append(holder);
+  function show() {
+    holder.replaceChildren();
+    function pick(value) {
+      set.splice(2, 2, value, value ? scale : null);
+      sheet.close();
+      apply();
+    }
+    effortOptions(
+      holder,
+      scale,
+      effortScale(set) === scale ? set[2] : null,
+      pick,
+    );
+    action(holder, "Без оценки", () => pick(null));
+    if (set !== item.draft)
+      action(
+        holder,
+        scale === 5 ? "Шкала 1–10" : "Пять лиц",
+        () => {
+          scale = scale === 5 ? 10 : 5;
+          show();
+        },
+        "link",
+      );
+  }
+  show();
+}
+function lastEffort(item) {
+  const rated = (s) => s[2] != null;
+  return (
+    item.sets.findLast(rated) || previousPerformance(item)?.sets.findLast(rated)
+  );
+}
+function effortDraft(parent, item) {
+  const mode = data.effortMode;
+  if (mode === "off") return;
+  const set = item.draft,
+    simple = mode === "simple";
+  const last = lastEffort(item);
+  const block = textNode("div", "");
+  block.className = "effort-block";
+  parent.append(block);
+  const title = textNode("div", "");
+  title.className = "between";
+  block.append(title);
+  action(
+    title,
+    "Трудность ⓘ",
+    () => {
+      openSheet("Как дался подход?");
+      content.append(
+        textNode(
+          "p",
+          timed(item.mode)
+            ? "Сколько ещё времени удалось бы продолжать с той же техникой?"
+            : "Сколько сил осталось на повторы с той же техникой?",
+        ),
+        textNode(
+          "p",
+          "Оценивайте только этот подход. Последняя оценка служит подсказкой. Чтобы пропустить, просто запишите подход без выбора.",
+        ),
+      );
+      action(content, "Настройки тренировок", effortSettings);
+    },
+    "link",
+  );
+  function pick(v) {
+    set[2] = set[2] === v ? null : v;
+    set[3] = set[2] == null ? null : simple ? 5 : 10;
+    save();
+  }
+  if (simple) {
+    title.append(
+      textNode("small", set[2] ? "✓ " + effortNames[set[2] - 1] : "Без оценки"),
+    );
+    effortOptions(block, 5, set[2], pick);
+  } else {
+    action(
+      title,
+      effortNumber(set),
+      () => editEffort(item, set, item.sets.length, save),
+      "effort-digit",
+    );
+  }
+  if (!simple && !set[2] && last && effortScale(last) === 10)
+    action(
+      block,
+      "Повторить · " + effortNumber(last),
+      () => pick(last[2]),
+      "link",
+    );
+  else
+    block.append(
+      textNode(
+        "small",
+        set[2]
+          ? simple
+            ? "Ещё одно нажатие снимет выбор"
+            : "Оценка выбрана"
+          : last
+            ? "Последняя оценка · " +
+              (effortScale(last) === 5
+                ? effortNames[last[2] - 1]
+                : effortNumber(last))
+            : "Можно записать без оценки",
+      ),
+    );
+}
+
 const labels = ["Вес, кг", "Повторы", "Трудность"];
 const panel = document.querySelector("dialog");
 const field = document.querySelector("#value");
@@ -53,10 +308,9 @@ function comparison(item) {
     for (const set of [past.sets[i], item.sets[i]]) {
       const cell = row.insertCell();
       if (set) {
-        const effort = set[2];
         cell.append(
           describeSet(item.mode, set),
-          textNode("small", "Трудность " + effort + "/10"),
+          textNode("small", effortText(set)),
         );
       } else cell.textContent = "—";
     }
@@ -98,6 +352,9 @@ function workout() {
     labelsRow.hidden = time && !item.sets.length;
     labelsRow.before(comparison(item));
     list.append(card);
+    const compact = data.effortMode === "detailed";
+    const separate = !time && !compact;
+    if (separate) labelsRow.hidden = !item.sets.length;
     const rows = time ? item.sets : [...item.sets, item.draft];
     rows.forEach((set, index) => {
       const done = index < item.sets.length;
@@ -115,11 +372,19 @@ function workout() {
         card.append(caption);
       }
       row.append(number);
-      set.forEach((number, k) => {
+      set.slice(0, done || compact ? 3 : 2).forEach((number, k) => {
         const cell = document.createElement("button");
         if (!weighted(item.mode) && k === 0) return;
         const seconds = time && k === 1;
-        cell.textContent = seconds ? duration(number) : format(number);
+        if (k === 2) cell.className = "effort-value";
+        cell.textContent =
+          k === 2
+            ? done
+              ? effortNumber(set)
+              : (number ?? "—")
+            : seconds
+              ? duration(number)
+              : format(number);
         cell.setAttribute(
           "aria-label",
           (seconds ? "Время" : labels[k]) + " " + cell.textContent,
@@ -129,11 +394,51 @@ function workout() {
       });
       if (done) {
         addDeleteButton(row, data.active, item, index);
+      } else if (separate) {
+        row.classList.add("effort-input");
+        const headings = textNode("div", "");
+        headings.className = "row labels effort-input";
+        headings.append(
+          ...Array.from(labelsRow.children)
+            .slice(0, -2)
+            .map((el) => el.cloneNode(true)),
+        );
+        card.append(headings, row);
+        effortDraft(card, item);
+        action(
+          card,
+          "Записать подход",
+          () => recordSet(item),
+          "primary record-effort",
+        );
+        return;
       } else {
         const tick = action(row, "Записать", () => recordSet(item), "tick");
         tick.ariaLabel = "Записать подход";
       }
       card.append(row);
+      if (!done && compact && !set[2]) {
+        const last = lastEffort(item);
+        if (last && effortScale(last) === 10)
+          action(
+            card,
+            "Повторить трудность · " + effortNumber(last),
+            () => {
+              set.splice(2, 2, last[2], 10);
+              save();
+            },
+            "link",
+          );
+        else
+          card.append(
+            textNode(
+              "small",
+              last
+                ? "Последняя оценка · " + effortText(last)
+                : "Трудность можно пропустить",
+            ),
+          );
+      }
     });
     if (time) timedDraft(card, item);
     if (changedDraft(item)) {
@@ -144,14 +449,14 @@ function workout() {
   }
 }
 function edit(item, set, index, k, apply = save) {
+  if (k === 2) return editEffort(item, set, index, apply);
   if (k === 1 && timed(item.mode)) return editDuration(item, set, index, apply);
   const min = k === 0 ? 0 : 1;
-  const max = k === 2 ? 10 : Infinity;
+
   const valid = () =>
     (k === 0 ? /^\d+([.,]\d+)?$/ : /^\d+$/).test(field.value) &&
     Number.isFinite(read()) &&
-    read() >= min &&
-    read() <= max;
+    read() >= min;
   const read = () => Number(field.value.replace(",", "."));
   field.inputMode = k === 0 ? "decimal" : "numeric";
   field.value = format(set[k]);
@@ -164,7 +469,7 @@ function edit(item, set, index, k, apply = save) {
   const previous = item.draft && previousPerformance(item)?.sets[index];
   if (previous)
     panel.querySelector("#context").textContent +=
-      " · В прошлый раз " + format(previous[k]) + [" кг", "", "/10"][k];
+      " · В прошлый раз " + format(previous[k]) + [" кг", ""][k];
   const jumps = panel.querySelector("#jumps");
   jumps.replaceChildren();
   const steps = k === 0 ? [-5, -2.5, 2.5, 5] : k === 1 ? [-5, -2, 2, 5] : [];
@@ -179,13 +484,7 @@ function edit(item, set, index, k, apply = save) {
     button.onclick = () => {
       const base = valid() ? read() : set[k];
       field.value = format(
-        Math.max(
-          min,
-          Math.min(
-            max,
-            Number((base + Number(button.dataset.step)).toFixed(6)),
-          ),
-        ),
+        Math.max(min, Number((base + Number(button.dataset.step)).toFixed(6))),
       );
       field.setCustomValidity("");
     };
@@ -194,11 +493,7 @@ function edit(item, set, index, k, apply = save) {
     event.preventDefault();
     if (!valid()) {
       field.setCustomValidity(
-        [
-          "Введите вес от 0 кг",
-          "Введите целое число от 1",
-          "Введите целое число от 1 до 10",
-        ][k],
+        ["Введите вес от 0 кг", "Введите целое число от 1"][k],
       );
       field.reportValidity();
       return;
@@ -265,12 +560,11 @@ function describeSet(mode, [kg, value], compact = false) {
   );
 }
 function initialDraft(exercise) {
-  return (
-    previousPerformance(exercise)?.sets.at(-1)?.slice() || [
+  return freshSet(
+    previousPerformance(exercise)?.sets.at(-1) || [
       0,
       timed(exercise.mode) ? 30 : 10,
-      5,
-    ]
+    ],
   );
 }
 const maxDuration = 999 * 60 + 59;
@@ -328,23 +622,22 @@ function timedDraft(card, item) {
   const block = document.createElement("div");
   block.className = "timed-draft";
   block.append(textNode("h3", "Подход " + (index + 1)));
-  for (const k of weighted(item.mode) ? [0, 1, 2] : [1, 2]) {
+  for (const k of weighted(item.mode) ? [0, 1] : [1]) {
     const title = [
       weightMode(item.mode) === "Противовес" ? "Помощь, кг" : "Вес, кг",
       "Время",
-      "Трудность",
     ][k];
     const head = textNode("div", title);
     head.className = "between";
-    head.append(textNode("small", ["", "мин : сек", "из 10"][k]));
+    head.append(textNode("small", ["", "мин : сек"][k]));
     const group = document.createElement("div");
     group.className = "stepper" + (k === 1 ? " seconds" : "");
     function step(direction) {
-      const delta = [2.5, 5, 1][k] * direction;
+      const delta = [2.5, 5][k] * direction;
       set[k] = Math.max(
         k ? 1 : 0,
         Math.min(
-          [Infinity, maxDuration, 10][k],
+          [Infinity, maxDuration][k],
           Number((set[k] + delta).toFixed(6)),
         ),
       );
@@ -360,13 +653,14 @@ function timedDraft(card, item) {
       "Увеличить · " + title;
     block.append(head, group);
   }
+  effortDraft(block, item);
   action(block, "Записать подход", () => recordSet(item), "primary");
   block.append(textNode("small", "Нажмите на время для точного ввода"));
   card.append(block);
 }
 function recordSet(item) {
   item.sets.push(item.draft);
-  item.draft = item.draft.slice();
+  item.draft = freshSet(item.draft);
   if (!save()) return;
   const notice = document.createElement("div");
   notice.className = "set-notice between";
@@ -378,6 +672,15 @@ function recordSet(item) {
     () => {
       if (!notice.isConnected) return;
       item.draft = item.sets.pop();
+      if (
+        effortScale(item.draft) !==
+        (data.effortMode === "simple"
+          ? 5
+          : data.effortMode === "detailed"
+            ? 10
+            : null)
+      )
+        item.draft = freshSet(item.draft);
       save();
     },
     "link",
@@ -411,16 +714,13 @@ function validBackup(state) {
     validMode(e.mode);
   const validSet = (s, mode) =>
     Array.isArray(s) &&
-    s.length === 3 &&
+    validEffort(s, state.version) &&
     Number.isFinite(s[0]) &&
     s[0] >= 0 &&
     (weighted(mode) || s[0] === 0) &&
     (!timed(mode) || s[1] <= maxDuration) &&
     Number.isInteger(s[1]) &&
-    s[1] > 0 &&
-    Number.isInteger(s[2]) &&
-    s[2] >= 1 &&
-    s[2] <= 10;
+    s[1] > 0;
   const validWorkout = (w) =>
     Number.isSafeInteger(w.start) &&
     Number.isFinite(new Date(w.start).getTime()) &&
@@ -433,7 +733,10 @@ function validBackup(state) {
         e.sets.every((set) => validSet(set, e.mode)),
     );
   return (
-    state.version === 1 &&
+    (state.version === 1 ||
+      (state.version === 2 &&
+        typeof state.effortMode === "string" &&
+        Object.hasOwn(effortModes, state.effortMode))) &&
     (state.profile === undefined || profile.valid(state.profile)) &&
     Array.isArray(state.library) &&
     state.library.every(validExercise) &&
@@ -443,6 +746,15 @@ function validBackup(state) {
         state.active.items.every(
           (e) =>
             validSet(e.draft, e.mode) &&
+            (state.version === 1 ||
+              (e.draft.length === 4 &&
+                (e.draft[2] == null ||
+                  e.draft[3] ===
+                    (state.effortMode === "simple"
+                      ? 5
+                      : state.effortMode === "detailed"
+                        ? 10
+                        : null)))) &&
             state.library.some((x) => x.id === e.id),
         ))) &&
     Array.isArray(state.history) &&
@@ -596,7 +908,7 @@ function addDeleteButton(row, w, item, index) {
     const set = item.sets[index];
     const message = [
       label + "?",
-      describeSet(item.mode, set) + " · Трудность " + set[2] + "/10",
+      describeSet(item.mode, set) + " · " + effortText(set),
     ];
     if (archived) message.push(date(w.start));
     if (last)
@@ -605,12 +917,12 @@ function addDeleteButton(row, w, item, index) {
       );
     if (!confirm(message.join("\n"))) return;
     const followsLast =
-      !archived &&
-      index === item.sets.length - 1 &&
-      item.draft.every((v, k) => v === item.sets[index][k]);
+      !archived && index === item.sets.length - 1 && !changedDraft(item);
     item.sets.splice(index, 1);
     if (followsLast)
-      item.draft = item.sets.at(-1)?.slice() || initialDraft(item);
+      item.draft = item.sets.length
+        ? freshSet(item.sets.at(-1))
+        : initialDraft(item);
     if (archived && !item.sets.length)
       w.items = w.items.filter((entry) => entry !== item);
     if (last) data.history = data.history.filter((entry) => entry !== w);
@@ -654,7 +966,7 @@ function showWorkout(w, expanded = false) {
     item.sets.forEach((set, index) => {
       const row = textNode(
         "div",
-        describeSet(item.mode, set) + " · Трудность " + set[2] + "/10",
+        describeSet(item.mode, set) + " · " + effortText(set),
       );
       row.className = "between saved-set";
       addDeleteButton(row, w, item, index);
@@ -927,7 +1239,11 @@ document.querySelector("footer .plus").onclick = () => library(true);
 const recordedExercises = (w) => w.items.filter((item) => item.sets.length > 0);
 function changedDraft(item) {
   const base = item.sets.at(-1) || initialDraft(item);
-  return item.draft.some((n, k) => base[k] !== n);
+  return (
+    item.draft[2] != null ||
+    item.draft[0] !== base[0] ||
+    item.draft[1] !== base[1]
+  );
 }
 function setCountLabel(n) {
   const forms = { one: "подход", few: "подхода", many: "подходов" };
@@ -970,7 +1286,9 @@ function workoutSummary() {
         const target = list.children[index];
         if (target) {
           target.scrollIntoView({ block: "start" });
-          const button = target.querySelector(".tick, .timed-draft .primary");
+          const button = target.querySelector(
+            ".tick, .record-effort, .timed-draft .primary",
+          );
           button?.scrollIntoView({ block: "nearest" });
           button?.focus({ preventScroll: true });
         }
@@ -986,9 +1304,8 @@ function workoutSummary() {
             (item.sets.length + 1) +
             " · " +
             describeSet(item.mode, item.draft) +
-            " · Трудность " +
-            item.draft[2] +
-            "/10",
+            " · " +
+            effortText(item.draft),
         ),
       );
     }
@@ -1044,11 +1361,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.5.1";
-const releaseDate = "24 декабря 2026 г.";
+const appVersion = "1.5.2";
+const releaseDate = "29 декабря 2026 г.";
 const changes = [
   [
     "Forma " + appVersion,
+    "Профиль → Настройки тренировок → Оценка трудности. Выберите пять лиц, шкалу 1–10 или отключите поле. Оценку можно пропустить. Повторное нажатие на лицо снимает выбор. Старые оценки сохранены.",
+  ],
+  [
+    "Forma 1.5.1",
     "В «Профиле» появились инструкции для Android и iPhone и кнопка «Поделиться Forma». Ссылка открывает приложение без ваших личных записей.",
   ],
   [
@@ -1323,8 +1644,10 @@ function backup() {
         JSON.stringify(
           {
             ...data,
-            setFields: ["weightKg", "repetitions", "effortOutOf10"],
-            timedSetFields: ["weightKg", "durationSeconds", "effortOutOf10"],
+            setFields: ["weightKg", "repetitions", "effort", "scale"],
+            timedSetFields: ["weightKg", "durationSeconds", "effort", "scale"],
+            effortGuide:
+              "3 fields: legacy 1-10, confirmation unknown. 4 fields: explicit value and scale (5 or 10), null/null if skipped. Average separately.",
             timedModes: [types[2], ...modes.map((m) => timedPrefix + m)],
           },
           null,
@@ -1365,7 +1688,7 @@ function backup() {
       )
     )
       return;
-    data = restored;
+    data = upgradeDiary(restored);
     page = 0;
     save();
   };
@@ -1417,7 +1740,18 @@ function render() {
   [home, () => library(), () => statisticsPage(), backup, profile.render][
     page
   ]();
-  if (page === 4) installation.profileLinks();
+  if (page === 4) {
+    const settings = card();
+    settings.append(textNode("h3", "Настройки тренировок"));
+    action(
+      settings,
+      "Оценка трудности · " + effortModes[data.effortMode] + " ›",
+      effortSettings,
+      "plus",
+    );
+    list.prepend(settings);
+    installation.profileLinks();
+  }
 }
 let offlineStatus = "Для работы без сети откройте сайт через HTTPS.";
 async function prepareOffline() {
@@ -1439,7 +1773,8 @@ function init() {
     data =
       snapshot === null
         ? {
-            version: 1,
+            version: 2,
+            effortMode: "simple",
             library: initial.map(([name, group, mode = "Рабочий вес"], i) => ({
               id: "base-" + i,
               name,
@@ -1452,6 +1787,7 @@ function init() {
           }
         : JSON.parse(snapshot);
     if (!validBackup(data)) throw Error();
+    upgradeDiary(data);
   } catch {
     document
       .querySelector("article")

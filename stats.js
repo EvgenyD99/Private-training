@@ -60,7 +60,8 @@ function showStats(exercise) {
     rows = [],
     points = [],
     selected;
-  let metric = 0,
+  let scale = 10,
+    metric = 0,
     setNumber = 0,
     period = 90,
     compare = false;
@@ -102,13 +103,17 @@ function showStats(exercise) {
       ? row.sets.slice(setNumber - 1, setNumber)
       : row.sets;
     if (!sets.length) return null;
+    if (metric === 2) {
+      const rated = sets.filter((s) => effortScale(s) === scale);
+      return rated.length ? sum(rated.map((s) => s[2])) / rated.length : null;
+    }
     if (metric >= 4) return timeSummary(sets)[metric - 4];
     if (metric === 3) return sum(sets.map(([kg, reps]) => kg * reps));
     return sum(sets.map((s) => s[metric])) / (metric === 1 ? 1 : sets.length);
   }
   const metricValue = (n) => (metric >= 4 ? duration(n) : fmt(n));
   const unit = () =>
-    metric >= 4 ? "мин:сек" : ["кг", "", "/ 10", "кг·повт."][metric];
+    metric >= 4 ? "мин:сек" : ["кг", "", "/ " + scale, "кг·повт."][metric];
   const label = () =>
     [
       assistance() ? "Помощь" : "Вес",
@@ -123,11 +128,15 @@ function showStats(exercise) {
     openSheet("Как считаем?");
     for (const [heading, body] of [
       [
+        "Трудность",
+        "Среднее по оценённым подходам каждой шкалы отдельно. Пять лиц соответствуют значениям от 1 до 5. Старые оценки входят в шкалу 1–10, в ранних версиях они могли подставляться автоматически.",
+      ],
+      [
         "Время",
         "За занятие показываем среднее время подхода с округлением до секунды, самый длинный подход и сумму времени. При выборе номера показываем время одного подхода. Разные типы выполнения имеют отдельные графики.",
       ],
       [
-        "Вес и трудность",
+        "Вес",
         "Среднее по записанным подходам за тренировку. Каждый подход учитывается одинаково. Для гравитрона вес означает помощь.",
       ],
       [
@@ -327,19 +336,31 @@ function showStats(exercise) {
     if (volumeAllowed()) choices.push(3);
     if (!choices.includes(metric)) metric = choices[0];
     $("metrics").replaceChildren();
-    $("metrics").classList.toggle("time-metrics", timed(mode));
+    $("metrics").classList.add("time-metrics");
     for (const i of choices) {
-      const button = action(
-        $("metrics"),
-        names[i],
-        () => {
-          metric = i;
-          update();
-        },
-        "",
-      );
-      button.setAttribute("aria-pressed", String(metric === i));
+      for (const n of i === 2 ? availableScales() : [null]) {
+        const button = action(
+          $("metrics"),
+          n ? "Трудность /" + n : names[i],
+          () => {
+            if (n) scale = n;
+            metric = i;
+            update();
+          },
+          "",
+        );
+        button.setAttribute(
+          "aria-pressed",
+          String(metric === i && (!n || n === scale)),
+        );
+      }
     }
+  }
+  function availableScales() {
+    const scales = [5, 10].filter((n) =>
+      series.some((r) => r.sets.some((s) => effortScale(s) === n)),
+    );
+    return scales.length ? scales : [data.effortMode === "simple" ? 5 : 10];
   }
   ranges.forEach(([days, title]) =>
     action(
@@ -354,6 +375,7 @@ function showStats(exercise) {
     ),
   );
   function update() {
+    if (!availableScales().includes(scale)) scale = availableScales()[0];
     rows = series.filter(inRange);
     points = rows.filter((r) => measure(r) !== null);
     if (!points.includes(selected)) selected = points.at(-1);
@@ -384,6 +406,16 @@ function showStats(exercise) {
         "  ·  " +
         setsN(sum(rows.map((r) => r.sets.length)));
 
+    if (metric === 2 && !setNumber) {
+      const all = rows.flatMap((r) => r.sets);
+      $("total").textContent =
+        "Оценено по шкале 1–" +
+        scale +
+        " · " +
+        all.filter((s) => effortScale(s) === scale).length +
+        " из " +
+        all.length;
+    }
     $("detail").hidden = !selected;
     draw();
   }
@@ -445,7 +477,9 @@ function showStats(exercise) {
     ) {
       const val = (r, c) =>
         r.sets[i]
-          ? (timed(mode) && c === 1 ? duration : format)(r.sets[i][c])
+          ? c === 2
+            ? effortNumber(r.sets[i])
+            : (timed(mode) && c === 1 ? duration : format)(r.sets[i][c])
           : "—";
       html +=
         '<tr class="' +
@@ -517,9 +551,11 @@ function showStats(exercise) {
             : "График появится после первой тренировки"
           : !rows.length
             ? "За этот период записей нет.<br>Выберите другой период."
-            : "Нет подхода № " +
-              setNumber +
-              " за период.<br>Выберите «Все подходы».") +
+            : metric === 2
+              ? "Нет оценок по этой шкале за выбранный период"
+              : "Нет подхода № " +
+                setNumber +
+                " за период.<br>Выберите «Все подходы».") +
         "</div>";
       return;
     }

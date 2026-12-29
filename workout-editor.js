@@ -56,7 +56,7 @@ function editWorkout(original) {
     ].join("-");
   }
   const describe = (item, set) =>
-    describeSet(item.mode, set) + " · Трудность " + set[2] + "/10";
+    describeSet(item.mode, set) + " · " + effortText(set);
   function ask(title, body, label, yes) {
     openSheet(title);
     content.append(textNode("p", body));
@@ -203,11 +203,7 @@ function editWorkout(original) {
                 .map((w) => find(w, item.id))
                 .find((x) => x?.mode === item.mode && x.sets.length);
               item.sets = [
-                prior?.sets.at(-1).slice() || [
-                  0,
-                  timed(item.mode) ? 30 : 10,
-                  5,
-                ],
+                freshSet(prior?.sets.at(-1) || [0, timed(item.mode) ? 30 : 10]),
               ];
             }
             draft.items.push(item);
@@ -306,13 +302,21 @@ function editWorkout(original) {
       row.className = "row edit-row" + (old ? "" : " added");
       row.append(textNode("small", (old ? "✓ " : "＋ ") + (j + 1)));
       for (const k of cols) {
-        const value = k === 1 && time ? duration(set[k]) : format(set[k]);
+        const value =
+          k === 2
+            ? effortNumber(set)
+            : k === 1 && time
+              ? duration(set[k])
+              : format(set[k]);
         const cell = action(
           row,
           value,
           () => edit(item, set, j, k, () => draw()),
-          old && old[k] !== set[k] ? "modified" : "",
+          old && (old[k] !== set[k] || (k === 2 && old[3] !== set[3]))
+            ? "modified"
+            : "",
         );
+        if (k === 2) cell.classList.add("effort-value");
         cell.ariaLabel = titles[k] + " " + value + " · Подход " + (j + 1);
       }
       const del = action(
@@ -337,7 +341,7 @@ function editWorkout(original) {
       box.append(row);
     });
     action(box, "＋ Добавить подход", () => {
-      item.sets.push(item.sets.at(-1)?.slice() || [0, time ? 30 : 10, 5]);
+      item.sets.push(freshSet(item.sets.at(-1) || [0, time ? 30 : 10]));
       draw(item);
     });
     return box;
