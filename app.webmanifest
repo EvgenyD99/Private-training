@@ -1,17 +1,17 @@
 {
-  "name": "Forma — дневник тренировок",
-  "short_name": "Forma",
+  "name": "вЗале — дневник тренировок",
+  "short_name": "вЗале",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f4fc",
-  "theme_color": "#f5f4fc",
+  "background_color": "#f4f6f2",
+  "theme_color": "#f4f6f2",
   "icons": [
-    { "src": "forma-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "forma-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "vz-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "vz-512.png", "sizes": "512x512", "type": "image/png" },
     {
-      "src": "forma-maskable.png",
+      "src": "vz-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -401,7 +401,43 @@ function editWorkout(original) {
     body.scrollTop = top;
     target?.querySelector(".plus").scrollIntoView({ block: "nearest" });
   }
+  // Only new or changed zero weights need an explicit choice.
+  const confirmedZero = new WeakSet();
   function review() {
+    for (const item of draft.items) {
+      if (!weighted(item.mode) || weightMode(item.mode) === "Собственный вес")
+        continue;
+      const j = item.sets.findIndex(
+        (set) =>
+          set[0] === 0 &&
+          oldSets.get(set)?.[0] !== 0 &&
+          !confirmedZero.has(set),
+      );
+      if (j < 0) continue;
+      const set = item.sets[j],
+        assist = weightMode(item.mode) === "Противовес";
+      openSheet(weightPrompt(item));
+      content.append(textNode("p", item.name + " · Подход " + (j + 1)));
+      action(
+        content,
+        assist ? "Ввести помощь, кг" : "Ввести вес, кг",
+        () => {
+          sheet.close();
+          edit(item, set, j, 0, () => draw(item));
+        },
+        "primary",
+      );
+      action(
+        content,
+        assist ? "Без помощи" : "Без веса",
+        () => {
+          confirmedZero.add(set);
+          review();
+        },
+        "plus",
+      );
+      return;
+    }
     openSheet("Сохранить изменения?");
     const counts = {
       "Добавлено упражнений": 0,

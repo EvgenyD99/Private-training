@@ -2,12 +2,12 @@
 <html lang="ru">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Forma — запись подходов</title>
-  <meta name="theme-color" content="#f5f4fc" />
+  <title>вЗале — дневник тренировок</title>
+  <meta name="theme-color" content="#f4f6f2" />
   <link rel="manifest" href="./app.webmanifest" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./forma-32.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./forma-192.png" />
-  <link rel="apple-touch-icon" href="./forma-192.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./vz-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./vz-192.png" />
+  <link rel="apple-touch-icon" href="./vz-192.png" />
   <link rel="stylesheet" href="./forma.css" />
   <link rel="stylesheet" href="./profile.css" />
   <link rel="stylesheet" href="./stats.css" />
@@ -19,6 +19,7 @@
   <script defer src="./profile.js"></script>
   <script defer src="./install.js"></script>
   <link rel="stylesheet" href="./extras.css" />
+  <link rel="stylesheet" href="./vzale.css" />
   <script defer src="./cardio.js"></script>
   <script defer src="./backup.js"></script>
   <script defer src="./forma.js"></script>
@@ -26,9 +27,25 @@
     <article>
       <header>
         <div class="brand">
-          <div class="logo"><i></i><i></i><i></i></div>
-          Forma
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            width="512"
+            height="512"
+            viewBox="0 0 100 100"
+          >
+            <title>вЗале · VZ</title>
+            <rect width="100" height="100" rx="21" fill="#232323" />
+            <g fill="#cefa00">
+              <path
+                d="M10 32L24 31H35V56L50 31H62L38 71H25L24 54L5 51L24 50L23 43L5 41L23 40L23 34Z"
+              />
+              <path d="M64 31H94L90 40L67 61H87L82 71H47L51 62L74 41H59Z" />
+            </g>
+          </svg>
+          <div><strong>вЗале</strong><small>и не только</small></div>
         </div>
+        <button id="palette" aria-label="Оформление"></button>
         <button id="account" class="link" hidden>
           <span id="person"></span>
         </button>

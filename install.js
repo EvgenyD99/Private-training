@@ -71,7 +71,7 @@ const installation = (() => {
   }
 
   function guide() {
-    openSheet("Установка Forma");
+    openSheet("Установка «вЗале»");
     const tabs = textNode("div", "");
     tabs.className = "install-tabs";
     const steps = textNode("ol", "");
@@ -100,8 +100,8 @@ const installation = (() => {
         step("done", "Установить", "Подтвердите установку. Если доступен только ярлык, выберите «Создать ярлык» и подтвердите добавление.");
       }
       const note = textNode("p", running()
-        ? "Forma уже открыта как приложение. Эти шаги пригодятся на другом телефоне."
-        : "Лучше установить Forma до первой тренировки. Если уже есть записи, сохраните копию в разделе «Данные». У приложения и браузера могут быть разные хранилища.");
+        ? "Приложение «вЗале» уже установлено. Эти шаги пригодятся на другом телефоне."
+        : "Лучше установить «вЗале» до первой тренировки. Если уже есть записи, сохраните копию в разделе «Данные». У приложения и браузера могут быть разные хранилища.");
       note.className = "install-note";
       content.querySelector(".install-note")?.remove();
       content.querySelector("#install-now")?.remove();
@@ -117,17 +117,17 @@ const installation = (() => {
   async function share() {
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Forma", url });
+        await navigator.share({ title: "«вЗале»", url });
         return;
       } catch (error) {
         if (error.name === "AbortError") return;
       }
     }
-    openSheet("Поделиться Forma");
+    openSheet("Поделиться «вЗале»");
     const field = textNode("input", "");
     field.value = url;
     field.readOnly = true;
-    field.setAttribute("aria-label", "Ссылка на Forma");
+    field.setAttribute("aria-label", "Ссылка на «вЗале»");
     field.onclick = () => field.select();
     const status = textNode("p", "По ссылке откроется приложение без ваших записей.");
     status.setAttribute("role", "status");
@@ -147,8 +147,8 @@ const installation = (() => {
   function profileLinks() {
     const box = textNode("section", "");
     box.className = "install-links";
-    action(box, "Установить Forma на телефон", guide, "link").prepend(icon("phone"));
-    action(box, "Поделиться Forma", share, "link").prepend(icon("share"));
+    action(box, "Установить «вЗале» на телефон", guide, "link").prepend(icon("phone"));
+    action(box, "Поделиться «вЗале»", share, "link").prepend(icon("share"));
     list.prepend(box);
   }
 
@@ -161,8 +161,8 @@ const installation = (() => {
     box.classList.add("install-hint");
     const logo = new Image(44, 44);
     logo.alt = "";
-    logo.src = "./forma-192.png";
-    box.append(logo, textNode("h3", "Установите Forma на телефон"),
+    logo.src = "./vz-192.png";
+    box.append(logo, textNode("h3", "Установите «вЗале» на телефон"),
       textNode("p", "Запускайте с главного экрана и записывайте тренировки даже без интернета."));
     const buttons = textNode("div", "");
     buttons.className = "line";

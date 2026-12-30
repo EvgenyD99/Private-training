@@ -1,0 +1,632 @@
+@font-face {
+  font-family: Man;
+  src: url("./manrope.ttf");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Os;
+  src: url("./oswald.ttf");
+  font-weight: 200 700;
+  font-display: swap;
+}
+[data-theme="vz"] {
+  --outer: #dee0db;
+  --page: #f4f5f1;
+  --surface: #ffffff;
+  --ink: #191c19;
+  --accent: #30480a;
+  --on-accent: #ffffff;
+  --muted: #62695f;
+  --soft: #e6efd7;
+  --light: #f3f5ef;
+  --line: #e6e9e2;
+  --edge: #d2d7ca;
+  --feature: #222522;
+  --on-feature: #ffffff;
+  --feature-action: #1a2703;
+  --point: #cefa00;
+  --hot: #c2dba1;
+  --fore: #1d301a;
+}
+body {
+  font:
+    550 15px/1.35 Man,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+article {
+  width: min(100%, 460px);
+}
+header {
+  padding: 16px 18px 14px;
+}
+.brand > svg {
+  width: 46px;
+  height: 46px;
+}
+.brand {
+  gap: 9px;
+}
+.brand strong {
+  display: block;
+  font: 700 29px/1 Os;
+  transform: skew(-9deg);
+  letter-spacing: -1px;
+}
+.brand small {
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--ink);
+  display: block;
+  margin: 0;
+}
+#palette {
+  background: var(--surface);
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.vi {
+  width: 23px;
+  height: 23px;
+  display: inline-block;
+  vertical-align: middle;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.scroller {
+  padding: 0 15px 16px;
+}
+.card {
+  border-radius: 20px;
+  box-shadow: 0 1px 3px #16282008;
+  border: 1px solid var(--line);
+}
+.title {
+  padding: 6px 19px 16px;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -1.3px;
+  font-weight: 800;
+}
+h2,
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.meta {
+  font-size: 13px;
+}
+.vzh {
+  position: relative;
+  isolation: isolate;
+  border-radius: 23px;
+  padding: 12px 18px 16px;
+  color: white;
+  background: #20231f;
+  overflow: hidden;
+}
+.tracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  stroke: var(--hot, var(--point));
+  fill: none;
+  opacity: 0.29;
+  stroke-width: 0.85;
+}
+.vzrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vzh .vzrow {
+  height: 34px;
+}
+.vzh .vzrow b {
+  font-weight: 600;
+  color: #f2f3ed;
+}
+.vzh button {
+  color: inherit;
+}
+.vzh .vzrow button {
+  width: 44px;
+  margin-right: -7px;
+  transform: rotate(-40deg);
+}
+.vzn {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.vzn i {
+  align-self: center;
+  margin: 10px 3px 0;
+  background: #ffffff75;
+  width: 4px;
+  height: 4px;
+  border-radius: 100%;
+}
+.vzn strong {
+  font: 600 43px/1.15 Os;
+  color: var(--hot, var(--point));
+}
+.vzdays {
+  display: flex;
+  justify-content: space-between;
+}
+.vzdays button {
+  font-size: 11px;
+  width: 14%;
+  font-weight: 600;
+  color: #cdd1c8;
+}
+.vzdays span {
+  margin: 6px auto 0;
+  display: grid;
+  place-items: center;
+  width: clamp(29px, 8.5vw, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 14px;
+  color: #ffffff;
+  background: #363a35;
+  font-weight: 750;
+}
+.vzdays .has span {
+  background: var(--hot, var(--point));
+  color: #171a18;
+}
+.vzdays .today span {
+  outline: 1.5px solid var(--hot, var(--point));
+  outline-offset: 2px;
+}
+.vzacts {
+  display: grid;
+  gap: 9px;
+  margin: 15px 0 12px;
+}
+.vzbtn,
+.vzitem,
+.vzrepeat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.vzbtn {
+  font-size: 16px;
+  letter-spacing: -0.035em;
+  background: var(--hot, var(--accent));
+  color: var(--fore, var(--on-accent));
+  font-weight: 800;
+  padding: 0 18px;
+  border-radius: 16px;
+  min-height: 59px;
+}
+.vzbtn + .vzbtn {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+}
+.vzbtn b {
+  margin-left: auto;
+  font-size: 24px;
+  font-weight: 500;
+}
+.vzhead h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.vzhead button {
+  font-size: 13px;
+}
+.vzhead {
+  padding: 0 3px;
+}
+.vzrecent {
+  padding: 0 14px;
+  margin-bottom: 5px;
+}
+.vzitem {
+  padding: 12px 0;
+  border-radius: 0;
+  font-size: 15px;
+}
+.vzitem + .vzitem {
+  border-top: 1px solid var(--line);
+}
+.vzbadge,
+.vzrepeat {
+  background: var(--soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vzbadge {
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.vzitem > .vi {
+  width: 17px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.vztxt small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  margin: 3px 0 0;
+}
+.vzrepeat {
+  font-size: 14px;
+  background: none;
+  gap: 8px;
+}
+.vzrepeat .vi {
+  width: 18px;
+}
+[data-theme="vz"]
+  :is(button.primary, .record-effort, .tick, .end, button.finish) {
+  background: var(--hot);
+  color: var(--fore);
+  font-weight: 800;
+}
+nav {
+  background: var(--surface);
+  padding-bottom: max(7px, env(safe-area-inset-bottom));
+}
+nav button {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+nav .active {
+  font-weight: 800;
+}
+[data-theme="vz"] nav .active span {
+  background: var(--hot);
+  color: var(--ink);
+}
+.theme-choice[data-theme="vz"] .theme-sample {
+  background: #222;
+}
+.scroller button {
+  touch-action: manipulation;
+}
+@media (min-width: 650px) {
+  body {
+    background: radial-gradient(ellipse at 50% 30%, var(--page), var(--outer));
+  }
+  article {
+    height: min(910px, 96dvh);
+    border-radius: 32px;
+    box-shadow: 0 15px 45px #18201b18;
+  }
+}
+@media (max-width: 365px) {
+  .scroller {
+    padding-inline: 9px;
+  }
+  .vzh {
+    padding-inline: 12px;
+  }
+  .vzbtn {
+    font-size: 15px;
+    padding-inline: 12px;
+  }
+  .vzn {
+    font-size: 14px;
+  }
+  .card {
+    padding-inline: 10px;
+  }
+  nav button {
+    font-size: 10px;
+  }
+  header {
+    padding: 12px;
+  }
+  .brand > svg {
+    width: 39px;
+    height: 39px;
+  }
+  .brand strong {
+    font-size: 25px;
+  }
+  .brand small {
+    font-size: 9px;
+  }
+  .card h3 {
+    font-size: 16px;
+  }
+  .vzitem {
+    gap: 8px;
+  }
+}
+.vzn i {
+  align-self: baseline;
+  transform: translateY(-4px);
+}
+.vzoverview strong {
+  display: block;
+  font: 600 36px Os;
+  margin: 6px 0;
+}
+.vzbars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  gap: 12px;
+  padding: 8px 0;
+}
+.vzbars div {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.vzbars b {
+  color: var(--ink);
+}
+.vzbars i {
+  display: block;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--soft);
+  margin: 4px 0;
+}
+.vzbars div:last-child i {
+  background: var(--hot, var(--accent));
+}
+.vzmetric {
+  font-size: 12px;
+  padding: 0 10px;
+  min-height: 38px;
+  color: var(--muted);
+}
+.vzmetric[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.vzoverview small {
+  font-size: 11px;
+  display: block;
+  margin: 4px 0;
+}
+.vzh .tracks {
+  pointer-events: none;
+}
+.workout-summary > button.primary,
+[data-theme="vz"] .workout-summary > button.primary {
+  background: var(--soft);
+  color: var(--accent);
+}
+.workout-summary > button.finish {
+  background: var(--hot, var(--accent));
+  color: var(--fore, var(--on-accent));
+}
+[data-theme="vz"] button.end {
+  background: var(--ink);
+  color: #fff;
+}
+[data-theme="vz"] .workout-summary > button.finish.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+[data-theme="vz"] {
+  --dot: #c2dba1;
+  --accent: #375730;
+  --soft: #e1edda;
+  --page: #f4f6f2;
+  --point: #c2dba1;
+  --feature: #222c26;
+  --light: #eff4ed;
+  --edge: #d8dfd5;
+  --hot: #c2dba1;
+  --fore: #1d301a;
+}
+[data-theme="iris"] {
+  --week: #322960;
+  --dot: #d2caff;
+}
+[data-theme="tiffany"] {
+  --week: #063f44;
+  --dot: #8ce4dc;
+}
+[data-theme="mint"] {
+  --week: #153e32;
+  --dot: #a4ebc5;
+}
+[data-theme="night"] {
+  --week: #252e4a;
+  --dot: #c6d1fb;
+}
+[data-theme="steel"] {
+  --week: #2d3942;
+  --dot: #c8dce9;
+}
+[data-theme="winter"] {
+  --week: #143f36;
+  --dot: #ffe1b2;
+}
+.vzh {
+  background: var(--week, #253027);
+}
+.vzh .tracks {
+  stroke: var(--dot, #b9ce9d);
+  opacity: 0.16;
+}
+.vzh .vzrow b {
+  font-weight: 750;
+  color: white;
+}
+.vzdays .has span {
+  background: var(--dot, #c2dba1);
+  color: #18211c;
+  font-weight: 800;
+}
+.vzdays .today span {
+  outline-color: var(--dot, #c2dba1);
+}
+.vzn strong {
+  color: var(--dot, #c2dba1);
+}
+.vzn {
+  margin-top: 0;
+}
+.vzdays button {
+  color: #f0f3f1;
+}
+.vzdays span {
+  background: #ffffff15;
+}
+.vzdays button.future span {
+  background: transparent;
+  color: #d0d5d4;
+}
+.vzdays button.future {
+  color: #d0d5d4;
+  cursor: default;
+}
+.vzdays button.has span:after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  background: var(--dot, #c2dba1);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+.vzdays span {
+  position: relative;
+}
+.vzh {
+  padding-bottom: 20px;
+}
+.vzdaterange {
+  margin-left: auto;
+  font-size: 12px;
+  color: #eff4ee;
+}
+.vzrow {
+  gap: 6px;
+}
+.vzh .vzrow button {
+  transform: none;
+}
+.vzh .vzrow svg {
+  transform: rotate(-40deg);
+}
+[data-theme="vz"] .vzbtn:first-child,
+[data-theme="vz"] button.primary.record-effort,
+[data-theme="vz"] .workout-summary > button.finish:not(.danger) {
+  background: #34583e;
+  color: white;
+}
+.vzrepeat {
+  background: var(--soft);
+  margin-top: 9px;
+}
+@media (max-width: 365px) {
+  .vzdaterange {
+    font-size: 10px;
+  }
+  .vzh .vzrow b {
+    font-size: 14px;
+  }
+  .vzh .vzrow {
+    gap: 3px;
+  }
+}
+.vzconfirm {
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--soft);
+  padding: 11px 12px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.vzrepeat {
+  margin-top: 0;
+  font-weight: 750;
+}
+.vzacts {
+  margin-bottom: 5px;
+}
+.vztxt small {
+  font-size: 14px;
+}
+.vzbars i,
+.vzbars div:last-child i {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.vzoverview small {
+  font-size: 12px;
+}
+.vzmetric {
+  min-height: 44px;
+}
+.vzdays button.future {
+  opacity: 0.87;
+}
+.vzhead button {
+  font-size: 14px;
+}
+nav button {
+  font-size: clamp(10px, 3.05vw, 12px);
+}
+.vzitem {
+  padding-block: 11px;
+}
+.vzitem b {
+  font-size: 16px;
+}
+
+.brand svg g,
+.theme-sample svg g {
+  fill: var(--dot, #c2dba1);
+}
+.theme-sample svg {
+  width: 36px;
+  height: 36px;
+}
+[data-theme="night"] .brand svg rect {
+  stroke: #919ab3;
+  stroke-width: 3px;
+}
+[data-theme="vz"] .theme-sample {
+  background: var(--soft);
+}
+.vzh .vzrow button {
+  flex-shrink: 0;
+}
+.vztxt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vzitem > .vi {
+  flex: none;
+}
+.zero-weight {
+  font-size: 14px;
+}

@@ -368,7 +368,12 @@ function workout() {
         mark.ariaLabel = "Записан";
         number.prepend(mark);
       } else {
-        const caption = textNode("div", "Новый подход");
+        const caption = textNode(
+          "div",
+          needsWeight(item)
+            ? "Новый подход · " + weightPrompt(item)
+            : "Новый подход",
+        );
         caption.className = "new-set";
         card.append(caption);
       }
@@ -379,13 +384,15 @@ function workout() {
         const seconds = time && k === 1;
         if (k === 2) cell.className = "effort-value";
         cell.textContent =
-          k === 2
-            ? done
-              ? effortNumber(set)
-              : (number ?? "—")
-            : seconds
-              ? duration(number)
-              : format(number);
+          !done && k === 0 && needsWeight(item)
+            ? "—"
+            : k === 2
+              ? done
+                ? effortNumber(set)
+                : (number ?? "—")
+              : seconds
+                ? duration(number)
+                : format(number);
         cell.setAttribute(
           "aria-label",
           (seconds ? "Время" : labels[k]) + " " + cell.textContent,
@@ -624,6 +631,7 @@ function timedDraft(card, item) {
   const block = document.createElement("div");
   block.className = "timed-draft";
   block.append(textNode("h3", "Подход " + (index + 1)));
+  if (needsWeight(item)) block.append(textNode("small", weightPrompt(item)));
   for (const k of weighted(item.mode) ? [0, 1] : [1]) {
     const title = [
       weightMode(item.mode) === "Противовес" ? "Помощь, кг" : "Вес, кг",
@@ -648,7 +656,8 @@ function timedDraft(card, item) {
     const suffix = k === 1 ? "5" : "";
     action(group, "−" + suffix, () => step(-1), "").ariaLabel =
       "Уменьшить · " + title;
-    const value = k === 1 ? duration(set[k]) : format(set[k]);
+    const value =
+      k === 1 ? duration(set[k]) : needsWeight(item) ? "—" : format(set[k]);
     action(group, value, () => edit(item, set, index, k), "digit").ariaLabel =
       title + " " + value;
     action(group, "+" + suffix, () => step(1), "").ariaLabel =
@@ -660,7 +669,60 @@ function timedDraft(card, item) {
   block.append(textNode("small", "Нажмите на время для точного ввода"));
   card.append(block);
 }
+// Zero can be intentional. Ask only when it is not the last recorded weight.
+function weightPrompt(item) {
+  return weightMode(item.mode) === "Противовес"
+    ? "Укажите помощь"
+    : "Укажите вес";
+}
+function needsWeight(item) {
+  if (
+    !weighted(item.mode) ||
+    weightMode(item.mode) === "Собственный вес" ||
+    item.draft[0] !== 0
+  )
+    return false;
+  const previous = item.sets.at(-1) || previousPerformance(item)?.sets.at(-1);
+  return previous?.[0] !== 0;
+}
 function recordSet(item) {
+  if (needsWeight(item)) {
+    const assist = weightMode(item.mode) === "Противовес";
+    openSheet(weightPrompt(item));
+    content.append(
+      textNode("p", item.name + " · Подход " + (item.sets.length + 1)),
+    );
+    action(
+      content,
+      assist ? "Ввести помощь, кг" : "Ввести вес, кг",
+      () => {
+        sheet.close();
+        edit(item, item.draft, item.sets.length, 0);
+      },
+      "primary",
+    );
+    action(
+      content,
+      assist ? "Без помощи" : "Без веса",
+      () => {
+        sheet.close();
+        commitSet(item);
+      },
+      "plus",
+    );
+    content.append(
+      textNode(
+        "small",
+        "Выбор «" +
+          (assist ? "Без помощи" : "Без веса") +
+          "» сразу запишет подход с 0 кг.",
+      ),
+    );
+    return;
+  }
+  commitSet(item);
+}
+function commitSet(item) {
   item.sets.push(item.draft);
   item.draft = freshSet(item.draft);
   if (!save()) return;
@@ -884,29 +946,317 @@ function emptyWorkout() {
   );
   action(box, "Выбрать упражнение", () => library(true), "primary");
 }
+function revealExercise() {
+  const last = [...list.querySelectorAll("main > .card")]
+    .filter((card) =>
+      card.querySelector(".record-effort,.tick,.timed-draft,.new-set"),
+    )
+    .at(-1);
+  if (last)
+    list.scrollTop +=
+      last.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  else list.scrollTop = list.scrollHeight;
+}
+const vzPaths = {
+  gym: "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12",
+  run: "M2 12h5l4-9 4 18 3-9h4",
+  next: "M5 12h14m-6-6 6 6-6 6",
+  repeat: "M3 10a9 9 0 1 1 2 8M3 4v6h6",
+  color:
+    "M12 3a9 9 0 0 0 0 18c5 0-1-6 4-6h2c6 0 3-12-6-12M7 12h.2M9 8h.2M14 7h.2M17 10h.2",
+  check: "M4 13l5 5L20 6",
+  go: "M9 5l7 7-7 7",
+};
+function vi(key) {
+  return (
+    '<svg class="vi" aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+    vzPaths[key] +
+    '"/></svg>'
+  );
+}
+function vzCard(w) {
+  let strength = w.items.length > 0,
+    name = [
+      ...(strength ? ["Силовая"] : []),
+      ...(w.cardio || []).map((c) => c.type),
+    ].join(" + ");
+  return (
+    '<span class="vzbadge">' +
+    vi(strength ? "gym" : "run") +
+    '</span><span class="vztxt"><b>' +
+    name +
+    "</b><small>" +
+    new Date(w.start).toLocaleDateString("ru", {
+      day: "numeric",
+      month: "long",
+    }) +
+    " · " +
+    minutes(w) +
+    " мин" +
+    (strength
+      ? " · " + w.items.length + " упр."
+      : " · " +
+        (w.cardio || [])
+          .reduce((sum, c) => sum + c.km, 0)
+          .toLocaleString("ru") +
+        " км") +
+    "</small></span>"
+  );
+}
+function vzOpen(w) {
+  navigate(2);
+  let panels = [...list.querySelectorAll("details")];
+  panels.forEach((el) => (el.open = false));
+  let details = historyPanels.get(w);
+  if (details) {
+    details.open = true;
+    list.scrollTop =
+      details.parentElement.getBoundingClientRect().top -
+      list.getBoundingClientRect().top +
+      list.scrollTop -
+      48;
+  }
+}
 function home() {
   if (data.active) return workout();
-  const hero = card();
-  hero.className = "hero";
-  hero.append(
-    textNode("h2", "Новая тренировка"),
-    textNode("p", "Добавляйте упражнения по ходу занятия."),
+  const now = new Date(),
+    today = (now.getDay() + 6) % 7;
+  let days = Array.from(
+    { length: 7 },
+    (_, i) =>
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - today + i,
+        12,
+      ),
   );
-  action(hero, "＋ Силовая тренировка", () => start(), "primary");
-  action(hero, "＋ Кардио", () => cardio.open(), "plus cardio-add");
-  installation.hint();
-  const last = data.history[0];
-  if (last) {
-    list.append(textNode("h2", "Последняя тренировка"));
-    showWorkout(last, true);
-  } else {
-    const box = card();
-    box.append(
-      textNode("h3", "Моя библиотека"),
-      textNode("p", "Упражнений: " + data.library.length),
-    );
-    action(box, "Открыть упражнения", () => navigate(1));
+  const span =
+    days[0].toLocaleDateString("ru", { day: "numeric", month: "short" }) +
+    " – " +
+    days[6].toLocaleDateString("ru", { day: "numeric", month: "short" });
+  document.body.dataset.weekDay = now.toDateString();
+  let byDay = days.map((d, i) =>
+    i > today
+      ? []
+      : data.history.filter(
+          (w) => new Date(w.start).toDateString() === d.toDateString(),
+        ),
+  );
+  let recent = byDay.flat(),
+    n = recent.length,
+    m = recent.reduce((a, w) => a + minutes(w), 0);
+  let hero = card();
+  hero.className = "vzh";
+  hero.innerHTML =
+    '<svg class="tracks" viewBox="0 0 340 190" preserveAspectRatio="none">' +
+    Array.from(
+      { length: 18 },
+      (_, j) =>
+        '<path d="M' +
+        (118 + j * 7) +
+        " -15 Q" +
+        (208 + j * 5) +
+        " " +
+        (122 - j * 4) +
+        " 370 " +
+        (24 + j * 6) +
+        '"/>',
+    ).join("") +
+    '</svg><div class="vzrow"><b>На этой неделе</b><button aria-label="Открыть статистику">' +
+    vi("next") +
+    '</button></div><div class="vzn"><strong>' +
+    n +
+    "</strong> " +
+    (n % 100 >= 11 && n % 100 <= 14
+      ? "тренировок"
+      : n % 10 == 1
+        ? "тренировка"
+        : [2, 3, 4].includes(n % 10)
+          ? "тренировки"
+          : "тренировок") +
+    "<i></i>" +
+    (m >= 60 ? Math.floor(m / 60) + " ч " : "") +
+    (m % 60) +
+    ' мин</div><div class="vzdays"></div>';
+  hero.querySelector("button").onclick = () => navigate(2);
+  const dates = textNode("span", span);
+  dates.className = "vzdaterange";
+  hero.querySelector("b").after(dates);
+  days.forEach((d, i) => {
+    let rows = byDay[i],
+      b = action(
+        hero.lastChild,
+        "",
+        () => {
+          openSheet(
+            d.toLocaleDateString("ru", { day: "numeric", month: "long" }),
+          );
+          if (!rows.length)
+            content.append(textNode("p", "В этот день нет записей."));
+          rows.forEach((w) => {
+            let el = action(
+              content,
+              "",
+              () => {
+                sheet.close();
+                vzOpen(w);
+              },
+              "vzitem",
+            );
+            el.innerHTML = vzCard(w) + vi("go");
+          });
+        },
+        (rows.length ? "has " : "") +
+          (i === today ? "today" : i > today ? "future" : ""),
+      );
+    b.innerHTML =
+      d.toLocaleDateString("ru", { weekday: "short" }) +
+      "<span>" +
+      d.getDate() +
+      "</span>";
+    if (i === today) b.setAttribute("aria-current", "date");
+    if (i > today) b.disabled = true;
+    b.ariaLabel =
+      d.toLocaleDateString("ru", { day: "numeric", month: "long" }) +
+      (i > today ? ", будущий день" : ", тренировок: " + rows.length);
+  });
+  const block = textNode("div", "");
+  block.className = "vzacts";
+  list.append(block);
+  for (let k of [0, 1]) {
+    let b = action(block, "", () => (k ? cardio.open() : start()), "vzbtn");
+    b.innerHTML =
+      vi(k ? "run" : "gym") +
+      "<span>" +
+      (k ? "Кардио" : "Силовая тренировка") +
+      "</span><b>+</b>";
   }
+  installation.hint();
+  if (!data.history.length) {
+    const empty = card();
+    empty.append(
+      textNode("h3", "Первая тренировка"),
+      textNode(
+        "p",
+        "Начните силовую или запишите кардио. Здесь появятся ваши занятия за неделю.",
+      ),
+    );
+    action(empty, "Открыть упражнения", () => navigate(1));
+    return;
+  }
+  const heading = textNode("div", "");
+  heading.className = "vzrow vzhead";
+  list.append(heading);
+  heading.innerHTML = "<h2>Недавние</h2>";
+  action(heading, "Все записи", () => navigate(2), "link");
+  let rows = card();
+  rows.className += " vzrecent";
+
+  data.history.slice(0, 3).forEach((w) => {
+    let b = action(rows, "", () => vzOpen(w), "vzitem");
+    b.innerHTML = vzCard(w) + vi("go");
+  });
+  let last = data.history.find((w) =>
+    w.items.some((item) => data.library.some((e) => e.id === item.id)),
+  );
+  if (last) {
+    let b = action(
+      block,
+      "",
+      () =>
+        start(
+          last.items
+            .map((e) => data.library.find((x) => x.id === e.id))
+            .filter(Boolean),
+        ),
+      "vzrepeat",
+    );
+    b.innerHTML = vi("repeat") + "Повторить последнюю силовую";
+  }
+}
+function vzOverview() {
+  const panel = card();
+  panel.classList.add("vzoverview");
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 27);
+  const weeks = Array.from({ length: 4 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(d.getDate() + 7 * i);
+    const next = new Date(d);
+    next.setDate(next.getDate() + 7);
+    return {
+      t: d.toLocaleDateString("ru", { day: "numeric", month: "short" }),
+      rows: data.history.filter((w) => w.start >= +d && w.start < +next),
+    };
+  });
+  let choice = "Время";
+  function paint() {
+    panel.replaceChildren();
+    const line = textNode("div", "");
+    line.className = "vzrow";
+    panel.append(line);
+    line.append(textNode("h3", "За 28 дней"));
+    const toggle = textNode("div", "");
+    line.append(toggle);
+    for (let name of ["Время", "Кардио"]) {
+      const btn = action(
+        toggle,
+        name,
+        () => {
+          choice = name;
+          paint();
+          panel
+            .querySelector("[aria-pressed=true]")
+            .focus({ preventScroll: true });
+        },
+        "vzmetric",
+      );
+      btn.setAttribute("aria-pressed", String(name === choice));
+    }
+    const hours = choice === "Время";
+    const vs = weeks.map((x) =>
+      x.rows.reduce(
+        (sum, w) =>
+          sum +
+          (hours ? minutes(w) : (w.cardio || []).reduce((a, c) => a + c.km, 0)),
+        0,
+      ),
+    );
+    const total = vs.reduce((a, b) => a + b, 0),
+      fmt = (x) => x.toLocaleString("ru", { maximumFractionDigits: 2 });
+    const big = textNode(
+      "strong",
+      hours
+        ? Math.floor(total / 60) + " ч " + (total % 60) + " мин"
+        : fmt(total) + " км",
+    );
+    panel.append(big);
+    const bars = textNode("div", "");
+    bars.className = "vzbars";
+    panel.append(bars);
+    weeks.forEach((week, i) => {
+      const b = textNode("div", "");
+      b.innerHTML =
+        "<b>" +
+        fmt(vs[i]) +
+        '</b><i style="height:' +
+        Math.max(3, Math.round((vs[i] / Math.max(...vs, 0.001)) * 52)) +
+        'px"></i>' +
+        week.t;
+      bars.append(b);
+    });
+    panel.append(
+      textNode(
+        "small",
+        hours
+          ? "Минуты за неделю · подпись под столбцом — начало недели"
+          : "Километры за неделю · все виды кардио",
+      ),
+    );
+  }
+  paint();
 }
 let historyPanels = new WeakMap();
 function addDeleteButton(row, w, item, index) {
@@ -1019,7 +1369,8 @@ function statisticsPage(active = 0) {
   if (active === 1) return library(false, true);
   if (!data.history.length)
     card().append(textNode("p", "Здесь появятся завершённые тренировки."));
-  data.history.forEach((w, i) => showWorkout(w, i === 0));
+  if (data.history.length) vzOverview();
+  data.history.forEach((w) => showWorkout(w));
 }
 function library(picking = false, statistics = false) {
   if (picking) openSheet("Добавить упражнение");
@@ -1052,7 +1403,7 @@ function library(picking = false, statistics = false) {
           addExercise(exercise);
           sheet.close();
           save();
-          list.scrollTop = list.scrollHeight;
+          revealExercise();
         },
         "entry",
       );
@@ -1225,7 +1576,7 @@ function editExercise(exercise, name = "", picking = false) {
     if (picking) addExercise(updated);
     sheet.close();
     save();
-    if (picking) list.scrollTop = list.scrollHeight;
+    if (picking) revealExercise();
   };
   content.append(form);
 }
@@ -1374,8 +1725,23 @@ function finishWorkout(w, recorded) {
     page = 2;
   }
   data.active = null;
-  if (save(data, completed ? "finished" : "edit") && completed)
+  if (save(data, completed ? "finished" : "edit") && completed) {
     backups.remind();
+    const saved = historyPanels.get(w);
+    if (saved) {
+      saved.open = true;
+      const msg = textNode("div", "✓ Тренировка сохранена");
+      msg.className = "vzconfirm";
+      msg.setAttribute("role", "status");
+      saved.before(msg);
+      list.scrollTop =
+        saved.parentElement.getBoundingClientRect().top -
+        list.getBoundingClientRect().top +
+        list.scrollTop -
+        48;
+      return;
+    }
+  }
   list.scrollTop = 0;
 }
 function download(raw) {
@@ -1384,15 +1750,19 @@ function download(raw) {
     new Blob([raw], { type: "application/json" }),
   );
   link.download =
-    "Forma-" + new Date().toISOString().replaceAll(":", "-") + ".json";
+    "вЗале-" + new Date().toISOString().replaceAll(":", "-") + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.5.3-r1";
-const releaseDate = "29 декабря 2026 г.";
+const appVersion = "1.5.4";
+const releaseDate = "30 декабря 2026 г.";
 const changes = [
   [
-    "Forma " + appVersion,
+    "вЗале " + appVersion,
+    "Forma теперь называется «вЗале». История и настройки сохранены. На главной — неделя с понедельника по воскресенье, повтор силовой и недавние занятия. В статистике — время и дистанция за 28 дней. Для первого подхода с нулевым весом можно выбрать «Без веса».",
+  ],
+  [
+    "Forma 1.5.3-r1",
     "На главной — «Силовая тренировка» и «Кардио». Вид кардио выбирается из списка. Время можно прокручивать по кругу или вводить вручную.",
   ],
   [
@@ -1510,7 +1880,7 @@ function updateControls() {
   button.textContent = checking
     ? "Проверяем…"
     : readyVersion
-      ? "Открыть Forma " + readyVersion
+      ? "Открыть «вЗале» " + readyVersion
       : "Проверить обновления";
   document.getElementById("update-status").textContent = checkMessage;
 }
@@ -1531,11 +1901,11 @@ async function checkUpdate() {
       }),
     ]);
     if (version === appVersion) {
-      checkMessage = "У вас последняя версия Forma.";
+      checkMessage = "У вас последняя версия «вЗале».";
     } else {
       readyVersion = version;
       checkMessage =
-        "Обновление готово. При перезапуске Forma записи сохранятся.";
+        "Обновление готово. При перезапуске «вЗале» записи сохранятся.";
     }
   } catch {
     checkMessage = navigator.onLine
@@ -1563,12 +1933,13 @@ function about() {
     updateControls();
   } else {
     status.textContent =
-      "Для обновления откройте Forma через HTTPS в Safari или Chrome.";
+      "Для обновления откройте «вЗале» через HTTPS в Safari или Chrome.";
   }
   action(box, "Что нового?", showChanges, "about-news");
 }
 
 const themes = [
+  ["vz", "вЗале · Шалфей"],
   ["iris", "Ирис"],
   ["tiffany", "Тиффани"],
   ["mint", "Светлая мята"],
@@ -1598,7 +1969,7 @@ function checkSeason() {
     appearance();
 }
 function applyTheme(value) {
-  const name = themes.some(([id]) => id === value) ? value : "iris";
+  const name = themes.some(([id]) => id === value) ? value : "vz";
   const root = document.documentElement;
   root.dataset.theme = name;
   if (page === 4) profile.redrawGraph();
@@ -1648,7 +2019,7 @@ function appearance() {
     const swatch = document.createElement("span");
     swatch.className = "theme-sample";
     swatch.setAttribute("aria-hidden", "true");
-    swatch.innerHTML = '<span class="logo"><i></i><i></i><i></i></span>';
+    swatch.append(document.querySelector(".brand svg").cloneNode(true));
     button.prepend(swatch);
   }
   content.append(
@@ -1680,6 +2051,11 @@ function render() {
   closeStats?.();
   document.querySelector(".title").hidden = false;
   const training = page === 0 && data.active;
+  const vp = document.querySelector("#palette");
+  vp.hidden = !!training || page === 4;
+  vp.innerHTML = vi("color");
+  vp.onclick = appearance;
+  document.querySelector(".title").hidden = page === 0 && !training;
   end.hidden = !training;
   document.querySelector("footer").hidden =
     !training || (!data.active.items.length && !data.active.cardio?.length);
@@ -1731,7 +2107,7 @@ async function prepareOffline() {
   try {
     await navigator.serviceWorker.register("./sw.js");
     await navigator.serviceWorker.ready;
-    offlineStatus = "Готово. Можно открывать Forma без сети.";
+    offlineStatus = "Готово. Можно открывать «вЗале» без сети.";
   } catch {
     offlineStatus =
       "Не удалось сохранить приложение. Проверьте интернет и обновите страницу.";
@@ -1766,7 +2142,7 @@ function init() {
       .replaceChildren(
         textNode(
           "p",
-          "Не удалось открыть данные Forma. Проверьте разрешение на хранение данных в браузере.",
+          "Не удалось открыть данные «вЗале». Проверьте разрешение на хранение данных в браузере.",
         ),
       );
     if (snapshot)
@@ -1792,3 +2168,16 @@ function init() {
   prepareOffline();
 }
 init();
+function checkCalendar() {
+  if (
+    data &&
+    !page &&
+    !data.active &&
+    document.body.dataset.weekDay !== new Date().toDateString()
+  ) {
+    render();
+    list.scrollTop = 0;
+  }
+}
+document.addEventListener("visibilitychange", checkCalendar);
+setInterval(checkCalendar, 10000);
