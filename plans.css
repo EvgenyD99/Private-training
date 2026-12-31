@@ -1,0 +1,186 @@
+#plans {
+  height: 100dvh;
+  background: var(--page);
+  padding: 0;
+  margin: auto;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+#plans[open] {
+  display: flex;
+  flex-direction: column;
+}
+#plans .scroller {
+  overscroll-behavior: contain;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+#plans h2 {
+  margin: 0 0 12px;
+  font-size: 25px;
+  line-height: 1.2;
+}
+.planHead {
+  padding: max(6px, env(safe-area-inset-top)) 16px 0;
+}
+.planTools {
+  padding: 10px 15px max(12px, env(safe-area-inset-bottom));
+}
+#plans .scroller :is(.primary, .plus, .planEntry) {
+  margin: 0 0 10px;
+}
+.planEntry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  padding: 15px;
+  border-radius: 19px;
+  color: var(--ink);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.planEntry strong {
+  font-size: 18px;
+}
+.planEntry span {
+  font-size: 23px;
+  color: var(--accent);
+}
+.planEntry small,
+#plans small,
+.planGoal small {
+  display: block;
+  margin: 5px 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+#plans .card h3 {
+  margin: 8px 0 3px;
+}
+#plans .scroller > h3 {
+  margin: 18px 0 10px;
+}
+#plans .paired {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+#plans .pairTitle {
+  display: block;
+  margin-top: 12px;
+  color: var(--accent);
+}
+.planGoal,
+.planPair {
+  background: var(--soft);
+  color: var(--accent);
+  padding: 8px 10px;
+  font-size: 14px;
+  border-radius: 14px;
+  margin: 6px 0;
+}
+.planPair .card {
+  color: var(--ink);
+}
+.planGoal small {
+  color: inherit;
+  margin: 2px 0;
+}
+.card:has(.planGoal) .comparison {
+  margin: 6px 0;
+}
+.card:has(.planGoal) .comparison summary {
+  padding: 9px 30px 9px 10px;
+  font-size: 13px;
+}
+.card:has(.planGoal) .comparison summary small {
+  display: inline;
+  margin-right: 8px;
+  font-size: 12px;
+}
+.card:has(.planGoal) .comparison summary b {
+  display: inline;
+}
+.card:has(.planGoal) .effort-block {
+  margin: 2px 0 5px;
+}
+.card:has(.planGoal) .effort-faces button {
+  min-height: 60px;
+  padding: 3px 0;
+}
+.card:has(.planGoal) .effort-faces svg {
+  width: 32px;
+  height: 32px;
+}
+.card:has(.planGoal) .record-effort {
+  margin-top: 4px;
+}
+#plans label,
+#plans input {
+  display: block;
+  width: 100%;
+}
+#plans label {
+  font-size: 14px;
+  margin-top: 7px;
+}
+#plans input {
+  padding: 10px;
+  margin-top: 5px;
+  font-size: 16px;
+  min-height: 46px;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--light);
+}
+#plans .planSet {
+  display: grid;
+  grid-template-columns: 22px 1fr 1fr 36px;
+  gap: 4px;
+  text-align: center;
+  align-items: center;
+  margin-top: 5px;
+}
+#plans .planSet button {
+  margin: 0;
+  font-size: 17px;
+  padding: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#plans details {
+  margin: 8px 0;
+  background: var(--light);
+  padding: 10px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+#plans summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+}
+#plans .between {
+  gap: 6px;
+}
+#content .repLine {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+#content .repLine > * {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+}
+#content .repLine input {
+  width: 100%;
+  font-size: 22px;
+  text-align: center;
+}
+#content .repLine label[hidden] {
+  display: none;
+}

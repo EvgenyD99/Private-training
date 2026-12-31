@@ -29,13 +29,14 @@ function upgradeDiary(state) {
     for (const item of state.active?.items || [])
       item.draft = freshSet(item.draft);
   }
-  state.version = 3;
+  state.version = 4;
+  state.plans ??= [];
   return state;
 }
 function validEffort(set, version) {
   if (set.length === 3)
     return Number.isInteger(set[2]) && set[2] >= 1 && set[2] <= 10;
-  if (![2, 3].includes(version) || set.length !== 4) return false;
+  if (![2, 3, 4].includes(version) || set.length !== 4) return false;
   const [, , value, scale] = set;
   return (
     (value === null && scale === null) ||
@@ -328,6 +329,7 @@ function workout() {
   const items = data.active.items;
   list.replaceChildren();
   updateTime();
+  if (data.active.plan?.note) list.append(textNode("p", data.active.plan.note));
   if (!items.length && !data.active.cardio?.length) emptyWorkout();
   for (const item of items) {
     const card = document.createElement("section");
@@ -339,6 +341,7 @@ function workout() {
     heading.textContent = item.name;
     action(heading, "•••", () => options(item), "more").ariaLabel =
       "Настройки упражнения";
+    plans.hint(item, heading);
     if (item.note) heading.after(textNode("small", item.note));
     const labelsRow = card.querySelector(".labels");
     if (weightMode(item.mode) === "Противовес")
@@ -509,6 +512,7 @@ function edit(item, set, index, k, apply = save) {
     }
     if (
       item.draft &&
+      !plans.goal(item)?.sets[item.sets.length] &&
       index === item.sets.length - 1 &&
       item.draft[k] === set[k]
     )
@@ -615,6 +619,7 @@ function editDuration(item, set, index, apply) {
     }
     if (
       item.draft &&
+      !plans.goal(item)?.sets[item.sets.length] &&
       index === item.sets.length - 1 &&
       item.draft[1] === set[1]
     )
@@ -724,7 +729,7 @@ function recordSet(item) {
 }
 function commitSet(item) {
   item.sets.push(item.draft);
-  item.draft = freshSet(item.draft);
+  item.draft = freshSet(plans.goal(item)?.sets[item.sets.length] || item.draft);
   if (!save()) return;
   const notice = document.createElement("div");
   notice.className = "set-notice between";
@@ -786,10 +791,11 @@ function validBackup(state) {
     Number.isInteger(s[1]) &&
     s[1] > 0;
   const validWorkout = (w) =>
+    (w.plan === undefined || (state.version === 4 && plans.valid(w.plan))) &&
     Number.isSafeInteger(w.start) &&
     Number.isFinite(new Date(w.start).getTime()) &&
     (w.cardio === undefined ||
-      (state.version === 3 &&
+      (state.version >= 3 &&
         Array.isArray(w.cardio) &&
         w.cardio.every(cardio.valid))) &&
     Array.isArray(w.items) &&
@@ -802,9 +808,12 @@ function validBackup(state) {
     );
   return (
     (state.version === 1 ||
-      ([2, 3].includes(state.version) &&
+      ([2, 3, 4].includes(state.version) &&
         typeof state.effortMode === "string" &&
         Object.hasOwn(effortModes, state.effortMode))) &&
+    (state.version === 4
+      ? plans.validList(state.plans)
+      : state.plans === undefined) &&
     (state.profile === undefined || profile.valid(state.profile)) &&
     Array.isArray(state.library) &&
     state.library.every(validExercise) &&
@@ -958,6 +967,7 @@ function revealExercise() {
   else list.scrollTop = list.scrollHeight;
 }
 const vzPaths = {
+  book: "M5 4h14v16H5zM8 9h8M8 13h8M8 17h4",
   gym: "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12",
   run: "M2 12h5l4-9 4 18 3-9h4",
   next: "M5 12h14m-6-6 6 6-6 6",
@@ -1132,6 +1142,8 @@ function home() {
       (k ? "Кардио" : "Силовая тренировка") +
       "</span><b>+</b>";
   }
+  const planButton = action(block, "", plans.home, "vzbtn");
+  planButton.innerHTML = vi("book") + "<span>Планы тренировок</span><b>›</b>";
   installation.hint();
   if (!data.history.length) {
     const empty = card();
@@ -1276,9 +1288,13 @@ function addDeleteButton(row, w, item, index) {
       );
     if (!confirm(message.join("\n"))) return;
     const followsLast =
-      !archived && index === item.sets.length - 1 && !changedDraft(item);
+      !archived &&
+      (index === item.sets.length - 1 || plans.goal(item)) &&
+      !changedDraft(item);
     item.sets.splice(index, 1);
-    if (followsLast)
+    const nextGoal = !archived && plans.goal(item)?.sets[item.sets.length];
+    if (nextGoal && followsLast) item.draft = freshSet(nextGoal);
+    else if (followsLast)
       item.draft = item.sets.length
         ? freshSet(item.sets.at(-1))
         : initialDraft(item);
@@ -1324,6 +1340,7 @@ function showWorkout(w, expanded = false) {
     () => editWorkout(w),
     "plus edit-workout",
   );
+  plans.historyActions(w, details);
   for (const item of w.items) {
     const record = textNode("div", item.name);
     record.className = "record";
@@ -1607,7 +1624,10 @@ function options(item) {
 document.querySelector("footer .plus").onclick = () => library(true);
 const recordedExercises = (w) => w.items.filter((item) => item.sets.length > 0);
 function changedDraft(item) {
-  const base = item.sets.at(-1) || initialDraft(item);
+  const base =
+    plans.goal(item)?.sets[item.sets.length] ||
+    item.sets.at(-1) ||
+    initialDraft(item);
   return (
     item.draft[2] != null ||
     item.draft[0] !== base[0] ||
@@ -1655,7 +1675,7 @@ function workoutSummary() {
       "",
       () => {
         sheet.close();
-        const target = list.children[index];
+        const target = list.querySelectorAll(":scope > section.card")[index];
         if (target) {
           target.scrollIntoView({ block: "start" });
           const button = target.querySelector(
@@ -1754,11 +1774,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.5.4";
-const releaseDate = "30 декабря 2026 г.";
+const appVersion = "1.6";
+const releaseDate = "31 декабря 2026 г.";
 const changes = [
   [
     "вЗале " + appVersion,
+    "Планы тренировок на главной. Соберите план из упражнений или из истории, задайте диапазоны повторов, пары и круги. Занятия записываются как обычно. Планы входят в резервную копию.",
+  ],
+  [
+    "вЗале 1.5.4",
     "Forma теперь называется «вЗале». История и настройки сохранены. На главной — неделя с понедельника по воскресенье, повтор силовой и недавние занятия. В статистике — время и дистанция за 28 дней. Для первого подхода с нулевым весом можно выбрать «Без веса».",
   ],
   [
@@ -2060,7 +2084,7 @@ function render() {
   document.querySelector("footer").hidden =
     !training || (!data.active.items.length && !data.active.cardio?.length);
   document.querySelector("h1").textContent = training
-    ? "Тренировка"
+    ? data.active.plan?.name || "Тренировка"
     : pages[page];
   meta.textContent =
     page === 0
@@ -2121,7 +2145,8 @@ function init() {
     data =
       snapshot === null
         ? {
-            version: 3,
+            version: 4,
+            plans: [],
             effortMode: "simple",
             library: initial.map(([name, group, mode = "Рабочий вес"], i) => ({
               id: "base-" + i,

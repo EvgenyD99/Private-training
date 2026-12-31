@@ -140,6 +140,7 @@ const backups = (() => {
     const { version, library, history, profile, active, effortMode } = file;
     const candidate = upgradeDiary({
       version,
+      plans: file.plans,
       library,
       history,
       profile,
@@ -159,6 +160,8 @@ const backups = (() => {
             d.history.length +
             " · Упражнений в библиотеке — " +
             d.library.length +
+            " · Планов — " +
+            d.plans.length +
             " · Дней с замерами — " +
             (d.profile?.rows.length || 0),
         ),
@@ -209,6 +212,13 @@ const backups = (() => {
           profile
             ? "Профиль или замеры отличаются."
             : "В файле нет профиля. Текущие замеры будут удалены.",
+        ),
+      );
+    if (JSON.stringify(data.plans) !== JSON.stringify(candidate.plans))
+      panel.append(
+        textNode(
+          "b",
+          "Планы отличаются. При восстановлении текущие планы будут заменены планами из файла.",
         ),
       );
     if (JSON.stringify(data.library) !== JSON.stringify(library))
