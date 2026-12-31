@@ -1144,7 +1144,7 @@ function home() {
   }
   const planButton = action(block, "", plans.home, "vzbtn");
   planButton.innerHTML = vi("book") + "<span>Планы тренировок</span><b>›</b>";
-  installation.hint();
+  installation.notice();
   if (!data.history.length) {
     const empty = card();
     empty.append(
@@ -1774,11 +1774,15 @@ function download(raw) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-const appVersion = "1.6";
+const appVersion = "1.6-move";
 const releaseDate = "31 декабря 2026 г.";
 const changes = [
   [
     "вЗале " + appVersion,
+    "Инструкция по переносу дневника на app.vzale.fit доступна на главной, в данных и профиле.",
+  ],
+  [
+    "вЗале 1.6",
     "Планы тренировок на главной. Соберите план из упражнений или из истории, задайте диапазоны повторов, пары и круги. Занятия записываются как обычно. Планы входят в резервную копию.",
   ],
   [
@@ -2059,6 +2063,7 @@ function appearance() {
 
 function backup() {
   backups.render();
+  installation.notice();
   about();
   const status = card();
   status.append(
@@ -2066,7 +2071,7 @@ function backup() {
     textNode("p", offlineStatus),
     textNode(
       "p",
-      "На iPhone в Safari выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите «Добавить на главный экран».",
+      "Новый ярлык устанавливайте с app.vzale.fit.",
     ),
   );
 }

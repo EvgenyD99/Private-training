@@ -1,5 +1,5 @@
 const prefix = "forma-" + self.registration.scope;
-const appVersion = "1.6";
+const appVersion = "1.6-move";
 const version = prefix + appVersion;
 self.addEventListener("message", (event) => {
   if (event.data === "forma-version") event.ports[0]?.postMessage(appVersion);

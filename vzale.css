@@ -630,3 +630,28 @@ nav button {
 .zero-weight {
   font-size: 14px;
 }
+
+.move-notice {
+  background: var(--soft);
+  color: var(--ink);
+  padding: 0 16px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.move-notice summary, .move-notice a {
+  color: var(--accent);
+}
+.move-notice summary span {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+.move-notice ol {
+  margin: 0;
+  padding: 0 0 16px 21px;
+}
+.move-notice li {
+  margin-top: 10px;
+}
